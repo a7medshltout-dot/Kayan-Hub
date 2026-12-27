@@ -68,7 +68,8 @@ function renderRoleSidebar(user) {
 
     if (user.role === 'branch') {
         links = [
-            { href: 'secretary.html', icon: '🗂️', label: `إدارة فرع ${user.branch}` }
+            { href: 'secretary.html', icon: '🗂️', label: `إدارة فرع ${user.branch}` },
+            { href: 'doctor.html', icon: '🩺', label: 'قسم الأطباء والأخصائيين' }
         ];
     } else if (user.role === 'crm') {
         links = [
@@ -77,6 +78,7 @@ function renderRoleSidebar(user) {
     } else {
         links = [
             { href: 'dashboard.html', icon: '📊', label: 'KPI وتقارير الفروع' },
+            { href: 'doctor.html', icon: '🩺', label: 'قسم الأطباء والأخصائيين' },
             { href: 'settings.html', icon: '⚙️', label: 'إضافة وإدارة الأطباء' },
             { href: 'secretary.html', icon: '🗂️', label: 'مراقبة السكرتارية' },
             { href: 'crm.html', icon: '📞', label: 'مراقبة خدمة العملاء' }
@@ -135,7 +137,29 @@ function hydrateUserShell(user) {
     const menuBtn = document.getElementById('mobileMenuBtn');
     const sidebar = document.getElementById('sidebar');
     if (menuBtn && sidebar) {
-        menuBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+        let backdrop = document.getElementById('sidebarBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'sidebarBackdrop';
+            backdrop.className = 'sidebar-backdrop';
+            document.body.appendChild(backdrop);
+        }
+        const closeDrawer = () => {
+            sidebar.classList.remove('open');
+            backdrop.classList.remove('open');
+        };
+        const toggleDrawer = () => {
+            const isOpen = sidebar.classList.toggle('open');
+            backdrop.classList.toggle('open', isOpen);
+        };
+        menuBtn.addEventListener('click', toggleDrawer);
+        backdrop.addEventListener('click', closeDrawer);
+        sidebar.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', closeDrawer);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeDrawer();
+        });
     }
 
     const logoutBtn = document.getElementById('logoutBtn');

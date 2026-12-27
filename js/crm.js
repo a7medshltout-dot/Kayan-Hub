@@ -59,13 +59,12 @@ function openCrmModalForNew() {
     document.getElementById('crmBookingModalTitle').textContent = 'تسجيل حجز كشف جديد';
     document.getElementById('cbDate').value = getTodayISO();
     document.getElementById('cbTime').value = '16:00';
-    document.getElementById('cbAttended').value = 'لم يحضر بعد';
     populateCrmDoctors();
     document.getElementById('crmBookingModal').classList.add('open');
 }
 
 function editCrmBooking(id) {
-    if (crmUser.role !== 'crm') return;
+    if (crmUser.role !== 'crm' && crmUser.role !== 'admin') return;
     const item = KayanStore.getCRM().find(x => x.id === id);
     if (!item) return;
 
@@ -78,7 +77,6 @@ function editCrmBooking(id) {
     populateCrmDoctors(item.doctor || '');
     document.getElementById('cbDate').value = item.date || getTodayISO();
     document.getElementById('cbTime').value = item.time || '16:00';
-    document.getElementById('cbAttended').value = item.attended || 'لم يحضر بعد';
     document.getElementById('crmBookingModal').classList.add('open');
 }
 
@@ -122,7 +120,7 @@ function renderCrmTable() {
     if (bFilter) list = list.filter(x => x.branch === bFilter);
     if (aFilter) list = list.filter(x => (x.attended || 'لم يحضر بعد') === aFilter);
 
-    const canWrite = crmUser.role === 'crm';
+    const canWrite = crmUser.role === 'crm' || crmUser.role === 'admin';
 
     if (list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="9" class="empty-state">لا توجد حجوزات مطابقة للبحث.</td></tr>`;
@@ -146,7 +144,7 @@ function renderCrmTable() {
                 <td>${escapeHtml(item.time || '-')}</td>
                 <td>
                     <span class="badge ${badgeCls}">${escapeHtml(statusVal)}</span>
-                    <div style="font-size:10px;color:#64748b;margin-top:2px;">تأكيد السكرتارية</div>
+                    <div style="font-size:10px;color:#64748b;margin-top:2px;">تأكيد السكرتارية (للقراءة فقط)</div>
                 </td>
                 <td>
                     <div class="actions-cell">
@@ -161,7 +159,7 @@ function renderCrmTable() {
 }
 
 function deleteCrmBooking(id) {
-    if (crmUser.role !== 'crm' || !confirm('حذف هذا الحجز؟')) return;
+    if ((crmUser.role !== 'crm' && crmUser.role !== 'admin') || !confirm('حذف هذا الحجز؟')) return;
     KayanStore.saveCRM(KayanStore.getCRM().filter(x => x.id !== id));
     showToast('تم حذف الحجز');
     renderCrmTable();
@@ -189,7 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('crmBookingForm')?.addEventListener('submit', (e) => {
         e.preventDefault();
-        if (crmUser.role !== 'crm') return;
+        if (crmUser.role !== 'crm' && crmUser.role !== 'admin') return;
         const editId = document.getElementById('cbEditId').value;
         const dateVal = document.getElementById('cbDate').value || getTodayISO();
         const payload = {
@@ -200,8 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
             doctor: document.getElementById('cbDoctor').value,
             dayName: getArabicDayName(dateVal),
             date: dateVal,
-            time: document.getElementById('cbTime').value,
-            attended: document.getElementById('cbAttended').value || 'لم يحضر بعد'
+            time: document.getElementById('cbTime').value
         };
 
         if (!payload.doctor) {
@@ -213,12 +210,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (editId) {
             const idx = all.findIndex(x => x.id === editId);
             if (idx >= 0) {
-                all[idx] = { ...all[idx], ...payload };
+                // الحفاظ على تأكيد السكرتارية لحالة الحضور دون السماح لخدمة العملاء بتعديلها
+                all[idx] = { ...all[idx], ...payload, attended: all[idx].attended || 'لم يحضر بعد' };
                 KayanStore.saveCRM(all);
                 showToast('تم تعديل الحجز بنجاح');
             }
         } else {
-            all.unshift({ id: 'c-' + Date.now(), ...payload });
+            all.unshift({ id: 'c-' + Date.now(), ...payload, attended: 'لم يحضر بعد' });
             KayanStore.saveCRM(all);
             showToast('تم إرسال الحجز لفرع ' + payload.branch + ' بنجاح');
         }
