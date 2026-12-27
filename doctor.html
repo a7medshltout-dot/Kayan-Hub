@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>قسم الأطباء والأخصائيين | عيادات كيان التخصصية</title>
+    <meta name="theme-color" content="#0f1f38" />
+    <link rel="manifest" href="../manifest.json" />
+    <link rel="apple-touch-icon" href="../icons/icon-192.svg" />
+    <link rel="stylesheet" href="../css/style.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+          <div class="logo-badge">K</div>
+          <div>
+            <h2>عيادات كيان</h2>
+            <span>قسم الأطباء والأخصائيين</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav"></nav>
+
+        <div class="sidebar-footer">
+          <div class="user-mini-card">
+            <div class="user-name" id="sidebarUserName">الأطباء</div>
+            <div class="user-role" id="sidebarUserRole">جاري التحميل...</div>
+          </div>
+          <button type="button" class="btn-logout" id="logoutBtn">تسجيل الخروج</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="topbar-title-wrap">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+            <div>
+              <h1>قسم الأطباء والأخصائيين</h1>
+              <div class="topbar-subtitle">1- أطباء الكشف (حالات اليوم · وقت الدخول · التشخيص) · 2- أطباء الجلسات (مواعيد ثابتة · البروتوكول)</div>
+            </div>
+          </div>
+          <div class="topbar-actions" id="topbarActions"></div>
+        </header>
+
+        <div class="page-body">
+          <section class="kpi-grid" id="doctorKpiGrid"></section>
+
+          <section class="card">
+            <div class="tabs">
+              <button type="button" class="tab-btn active" data-tab="consultDoctorsTab">🩺 1- أطباء الكشف</button>
+              <button type="button" class="tab-btn" data-tab="specialistsTab">💪 2- أطباء الجلسات (الأخصائيون)</button>
+            </div>
+
+            <!-- 1- تبويب أطباء الكشف -->
+            <div class="tab-panel active" id="consultDoctorsTab">
+              <div class="card-body">
+                <div class="toolbar">
+                  <input type="date" id="consultDateFilter" />
+                  <select id="consultBranchFilter">
+                    <option value="">كل الفروع</option>
+                    <option value="المهندسين">المهندسين</option>
+                    <option value="طنطا">طنطا</option>
+                    <option value="كفر الزيات">كفر الزيات</option>
+                    <option value="بسيون">بسيون</option>
+                  </select>
+                  <select id="consultDoctorFilter">
+                    <option value="">كل أطباء الكشف</option>
+                  </select>
+                  <input type="text" id="consultSearch" class="search-input" placeholder="ابحث بالاسم أو الكود أو العنوان..." />
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>كود المريض</th>
+                      <th>الاسم</th>
+                      <th>العنوان</th>
+                      <th>السن</th>
+                      <th>طبيب الكشف</th>
+                      <th>وقت دخول العيادة</th>
+                      <th>الإجراء بعد الكشف</th>
+                      <th>التشخيص (لحالات الجلسات)</th>
+                      <th>إجراء</th>
+                    </tr>
+                  </thead>
+                  <tbody id="consultDoctorsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 2- تبويب أطباء الجلسات (الأخصائيون) -->
+            <div class="tab-panel" id="specialistsTab">
+              <div class="card-body">
+                <div class="toolbar">
+                  <input type="date" id="specDateFilter" />
+                  <span class="badge badge-branch" id="specDayNameBadge">-</span>
+                  <select id="specBranchFilter">
+                    <option value="">كل الفروع</option>
+                    <option value="المهندسين">المهندسين</option>
+                    <option value="طنطا">طنطا</option>
+                    <option value="كفر الزيات">كفر الزيات</option>
+                    <option value="بسيون">بسيون</option>
+                  </select>
+                  <select id="specDoctorFilter">
+                    <option value="">كل الأخصائيين</option>
+                  </select>
+                  <input type="text" id="specSearch" class="search-input" placeholder="ابحث بالاسم أو الكود أو الهاتف..." />
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>الميعاد (الساعة)</th>
+                      <th>كود المريض</th>
+                      <th>الاسم</th>
+                      <th>رقم الهاتف</th>
+                      <th>الأخصائي</th>
+                      <th>الفرع</th>
+                      <th>المصدر / الأيام الثابتة</th>
+                      <th>البروتوكول (تشخيص طبيب الكشف)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="specialistsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- نافذة إضافة/تعديل التشخيص عن طريق طبيب الكشف -->
+    <div class="modal-backdrop" id="diagnosisModal">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>التشخيص الطبي وبروتوكول العلاج</h3>
+          <button type="button" class="modal-close" data-close-modal>&times;</button>
+        </div>
+        <form id="diagnosisForm">
+          <input type="hidden" id="diagSessionId" />
+          <div class="modal-body">
+            <p id="diagPatientInfo" style="font-weight:800;color:#0f1f38;margin-bottom:8px;"></p>
+            <p id="diagActionInfo" style="font-size:12.5px;color:#475569;margin-bottom:14px;"></p>
+            <div class="form-group">
+              <label for="diagStatus">حالة الكشف</label>
+              <select id="diagStatus">
+                <option value="مجدولة">مجدولة</option>
+                <option value="مكتملة">مكتملة</option>
+                <option value="ملغاة">ملغاة</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="diagText">التشخيص (يظهر تلقائياً كـ «البروتوكول» عند الأخصائيين)</label>
+              <textarea id="diagText" rows="5" placeholder="اكتب التشخيص الطبي وبروتوكول جلسات العلاج الطبيعي المطلوب للمريض..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" data-close-modal>إلغاء</button>
+            <button type="submit" class="btn-primary">حفظ التشخيص</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/config.js"></script>
+    <script src="../js/supabase-sync.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/doctor.js"></script>
+    <script src="../js/pwa.js"></script>
+  </body>
+</html>

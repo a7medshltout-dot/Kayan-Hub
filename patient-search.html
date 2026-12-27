@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>البحث الشامل عن المريض | عيادات كيان التخصصية</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <style>
+      .patient-search-hero {
+        background: linear-gradient(135deg, #0f1f38 0%, #1d3557 100%);
+        color: #fff;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 20px;
+      }
+      .patient-search-hero h2 {
+        margin: 0 0 6px;
+        font-size: 20px;
+      }
+      .patient-search-hero p {
+        margin: 0 0 16px;
+        color: #cbd5e1;
+        font-size: 13px;
+      }
+      .search-hero-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .search-hero-row input {
+        flex: 1;
+        min-width: 240px;
+        padding: 13px 16px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        font-size: 15px;
+        font-family: inherit;
+        background: #fff;
+        color: #0f172a;
+      }
+      .quick-matches {
+        margin-top: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .match-chip {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(212, 175, 55, 0.5);
+        color: #fff;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .match-chip:hover {
+        background: rgba(212, 175, 55, 0.35);
+      }
+      .profile-header-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        flex-wrap: wrap;
+        border-right: 5px solid #d4af37;
+      }
+      .profile-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .meta-item {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+      .meta-item .meta-label {
+        font-size: 11px;
+        color: #64748b;
+        margin-bottom: 3px;
+      }
+      .meta-item .meta-value {
+        font-size: 14px;
+        font-weight: 700;
+        color: #0f1f38;
+      }
+      .progress-bar-wrap {
+        background: #e2e8f0;
+        border-radius: 999px;
+        height: 8px;
+        overflow: hidden;
+        min-width: 90px;
+      }
+      .progress-bar-fill {
+        background: #d4af37;
+        height: 100%;
+        border-radius: 999px;
+      }
+      .section-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px 10px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .section-heading h3 {
+        margin: 0;
+        font-size: 16px;
+        color: #0f1f38;
+      }
+      @media print {
+        .sidebar,
+        .topbar,
+        .patient-search-hero,
+        .no-print {
+          display: none !important;
+        }
+        .main-content {
+          margin: 0 !important;
+          width: 100% !important;
+        }
+        .card {
+          box-shadow: none !important;
+          border: 1px solid #cbd5e1 !important;
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-layout">
+      <!-- الشريط الجانبي -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+          <div class="logo-badge">K</div>
+          <div>
+            <h2>عيادات كيان</h2>
+            <span>Kayan Medical Hub</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav"></nav>
+
+        <div class="sidebar-footer">
+          <div class="user-mini-card">
+            <div class="user-name" id="sidebarUserName">مستخدم كيان</div>
+            <div class="user-role" id="sidebarUserRole">جاري التحميل...</div>
+          </div>
+          <button type="button" class="btn-logout" id="logoutBtn">تسجيل الخروج</button>
+        </div>
+      </aside>
+
+      <!-- المحتوى الرئيسي -->
+      <main class="main-content">
+        <header class="topbar">
+          <div class="topbar-title-wrap">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+            <div>
+              <h1>البحث الشامل عن المريض</h1>
+              <div class="topbar-subtitle">ملف كامل يجمع كل بيانات وزيارات وباكدجات وحجوزات المريض بالكود الموحد (KY-0001)</div>
+            </div>
+          </div>
+          <div class="topbar-actions" id="topbarActions">
+            <button type="button" class="btn-outline btn-sm no-print" id="printProfileBtn" style="display:none;">🖨️ طباعة ملف المريض</button>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <!-- شريط البحث بالكود الموحد -->
+          <section class="patient-search-hero">
+            <h2>🔎 ابحث بكود المريض الموحد</h2>
+            <p>اكتب الكود الموحد مثل <strong>KY-0001</strong> (أو رقم الهاتف أو اسم المريض) لعرض ملفه الكامل عبر كل الأقسام.</p>
+            <form id="patientLookupForm" class="search-hero-row" autocomplete="off">
+              <input
+                type="text"
+                id="lookupQuery"
+                placeholder="مثال: KY-0001 أو 010xxxxxxxx أو اسم المريض..."
+                autofocus
+              />
+              <button type="submit" class="btn-gold">عرض الملف الكامل</button>
+              <button type="button" class="btn-outline" id="clearLookupBtn" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.3);">مسح</button>
+            </form>
+            <div class="quick-matches" id="quickMatches"></div>
+          </section>
+
+          <!-- حالة البداية / عدم وجود نتائج -->
+          <div id="lookupEmptyState" class="card">
+            <div class="card-body empty-state" style="padding: 40px 20px;">
+              اكتب كود المريض الموحد (<strong>KY-0001</strong>) بالأعلى لعرض كل الكشوفات، الجلسات، التغذية العلاجية، الباكدجات، المواعيد الثابتة، وحجوزات خدمة العملاء.
+            </div>
+          </div>
+
+          <!-- الملف الشامل للمريض -->
+          <div id="patientProfileView" style="display:none;">
+            <!-- بطاقة البيانات الأساسية -->
+            <section class="card" style="margin-bottom: 18px;">
+              <div class="card-body profile-header-card">
+                <div style="flex:1; min-width:260px;">
+                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span class="badge badge-code" id="pfCode" style="font-size:15px; padding:6px 12px;">KY-0001</span>
+                    <h2 id="pfName" style="margin:0; color:#0f1f38;">—</h2>
+                  </div>
+                  <div class="profile-meta-grid" id="pfMetaGrid"></div>
+                </div>
+                <div class="no-print" id="pfQuickActions" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+              </div>
+            </section>
+
+            <!-- إحصائيات المريض السريعة -->
+            <section class="stats-grid" id="pfStatsGrid" style="margin-bottom: 18px;"></section>
+
+            <!-- 1. الكشوفات والجلسات والتغذية العلاجية -->
+            <section class="card" style="margin-bottom: 18px;">
+              <div class="section-heading">
+                <h3>🩺 سجل الكشوفات والجلسات والتغذية العلاجية</h3>
+                <span class="badge badge-consult" id="pfSessionsCount">0</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>التاريخ / الوقت</th>
+                      <th>الفرع</th>
+                      <th>الطبيب</th>
+                      <th>النوع</th>
+                      <th>السعر</th>
+                      <th>المدفوع</th>
+                      <th>المتبقي</th>
+                      <th>طريقة الدفع</th>
+                      <th>الحالة</th>
+                      <th>ملاحظات</th>
+                      <th class="no-print">واتساب</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pfSessionsBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 2. الباكدجات والاشتراكات -->
+            <section class="card" style="margin-bottom: 18px;">
+              <div class="section-heading">
+                <h3>📦 الباكدجات والاشتراكات</h3>
+                <span class="badge badge-nutrition" id="pfPackagesCount">0</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>كود الباكدج</th>
+                      <th>اسم الباقة</th>
+                      <th>الفرع / الطبيب</th>
+                      <th>التقدم (المستخدم / الإجمالي)</th>
+                      <th>المتبقي (جلسات)</th>
+                      <th>السعر</th>
+                      <th>المدفوع</th>
+                      <th>المتبقي (ج.م)</th>
+                      <th>حالة السداد</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pfPackagesBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 3. المواعيد الثابتة للجلسات -->
+            <section class="card" style="margin-bottom: 18px;">
+              <div class="section-heading">
+                <h3>🔁 المواعيد الثابتة للجلسات</h3>
+                <span class="badge badge-physio" id="pfFixedCount">0</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>الفرع</th>
+                      <th>الطبيب</th>
+                      <th>النوع</th>
+                      <th>الأيام الثابتة</th>
+                      <th>الساعة</th>
+                      <th class="no-print">تذكير</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pfFixedBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- 4. سجل حجوزات خدمة العملاء -->
+            <section class="card">
+              <div class="section-heading">
+                <h3>📞 سجل حجوزات خدمة العملاء (CRM)</h3>
+                <span class="badge badge-branch" id="pfCrmCount">0</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>اليوم / التاريخ</th>
+                      <th>الوقت</th>
+                      <th>الفرع</th>
+                      <th>الطبيب</th>
+                      <th>العنوان</th>
+                      <th>حالة الحضور</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pfCrmBody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/supabase-sync.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/patient-search.js"></script>
+  </body>
+</html>

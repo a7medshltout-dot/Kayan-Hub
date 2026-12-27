@@ -1,0 +1,226 @@
+// إدارة تسجيل الدخول والجلسات وعزل الصلاحيات الكامل
+// 1. السكرتارية (branch): صفحتها المستقلة فقط (secretary.html) + تأكيد حضور حجوزات فرعها فقط
+// 2. خدمة العملاء (crm): صفحتها المستقلة فقط (crm.html) موحّدة لكل الفروع الأربعة
+// 3. المدير العام (admin): لوحة KPI + إدارة الأطباء + مراقبة السكرتارية وخدمة العملاء
+
+function getCurrentUser() {
+    try {
+        const raw = localStorage.getItem(KAYAN_STORAGE_KEYS.USER);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function setCurrentUser(user) {
+    localStorage.setItem(KAYAN_STORAGE_KEYS.USER, JSON.stringify(user));
+}
+
+function isReadOnlyAdmin(user) {
+    return (user || getCurrentUser())?.role === 'admin';
+}
+
+function getPageRedirectForRole(role) {
+    if (role === 'branch') return 'secretary.html';
+    if (role === 'crm') return 'crm.html';
+    return 'dashboard.html';
+}
+
+function requireAuth() {
+    const user = getCurrentUser();
+    if (!user) {
+        window.location.href = 'index.html';
+        return null;
+    }
+    return user;
+}
+
+// حارس صلاحيات صارم يمنع أي قسم من فتح صفحة قسم تاني
+function requireRole(allowedRoles) {
+    const user = requireAuth();
+    if (!user) return null;
+    if (!allowedRoles.includes(user.role)) {
+        window.location.href = getPageRedirectForRole(user.role);
+        return null;
+    }
+    return user;
+}
+
+async function logoutUser() {
+    try {
+        if (supabaseClient) {
+            await supabaseClient.auth.signOut();
+        }
+    } catch (e) {
+        console.warn('Supabase signOut skipped:', e);
+    }
+    localStorage.removeItem(KAYAN_STORAGE_KEYS.USER);
+    window.location.href = 'index.html';
+}
+
+// بناء القائمة الجانبية ديناميكياً حسب الصلاحية (كل قسم يشوف صفحته فقط)
+function renderRoleSidebar(user) {
+    const nav = document.querySelector('.sidebar-nav');
+    if (!nav || !user) return;
+
+    const currentPage = (window.location.pathname.split('/').pop() || '').toLowerCase();
+    let links = [];
+
+    if (user.role === 'branch') {
+        links = [
+            { href: 'secretary.html', icon: '🗂️', label: `إدارة فرع ${user.branch}` },
+            { href: 'doctor.html', icon: '🩺', label: 'قسم الأطباء والأخصائيين' }
+        ];
+    } else if (user.role === 'crm') {
+        links = [
+            { href: 'crm.html', icon: '📞', label: 'خدمة العملاء (كل الفروع)' }
+        ];
+    } else {
+        links = [
+            { href: 'dashboard.html', icon: '📊', label: 'KPI وتقارير الفروع' },
+            { href: 'doctor.html', icon: '🩺', label: 'قسم الأطباء والأخصائيين' },
+            { href: 'settings.html', icon: '⚙️', label: 'إضافة وإدارة الأطباء' },
+            { href: 'secretary.html', icon: '🗂️', label: 'مراقبة السكرتارية' },
+            { href: 'crm.html', icon: '📞', label: 'مراقبة خدمة العملاء' }
+        ];
+    }
+
+    nav.innerHTML = links.map(l => `
+        <a href="${l.href}" class="nav-link ${currentPage === l.href ? 'active' : ''}">
+            <span class="nav-icon">${l.icon}</span>
+            <span>${l.label}</span>
+        </a>
+    `).join('');
+}
+
+function hydrateUserShell(user) {
+    if (!user) return;
+
+    renderRoleSidebar(user);
+
+    const nameEl = document.getElementById('sidebarUserName');
+    const roleEl = document.getElementById('sidebarUserRole');
+    if (nameEl) nameEl.textContent = user.name || user.email;
+    if (roleEl) roleEl.textContent = user.title || (user.branch ? `فرع ${user.branch}` : user.role);
+
+    const topbarActions = document.getElementById('topbarActions');
+    if (topbarActions && isReadOnlyAdmin(user) && !document.getElementById('readonlyBadge')) {
+        const badge = document.createElement('span');
+        badge.id = 'readonlyBadge';
+        badge.className = 'badge badge-readonly';
+        badge.textContent = '👁 مراقبة وتحليل KPI';
+        topbarActions.prepend(badge);
+    }
+
+    if (topbarActions && user.role === 'branch' && !document.getElementById('branchBadge')) {
+        const badge = document.createElement('span');
+        badge.id = 'branchBadge';
+        badge.className = 'badge badge-branch';
+        badge.textContent = `📍 فرع ${user.branch}`;
+        topbarActions.prepend(badge);
+    }
+
+    if (topbarActions && user.role === 'crm' && !document.getElementById('crmAllBadge')) {
+        const badge = document.createElement('span');
+        badge.id = 'crmAllBadge';
+        badge.className = 'badge badge-nutrition';
+        badge.textContent = '🌐 كل الفروع الأربعة';
+        topbarActions.prepend(badge);
+    }
+
+    if (isReadOnlyAdmin(user)) {
+        document.querySelectorAll('[data-write-only="true"]').forEach(el => {
+            el.style.display = 'none';
+        });
+    }
+
+    const menuBtn = document.getElementById('mobileMenuBtn');
+    const sidebar = document.getElementById('sidebar');
+    if (menuBtn && sidebar) {
+        let backdrop = document.getElementById('sidebarBackdrop');
+        if (!backdrop) {
+            backdrop = document.createElement('div');
+            backdrop.id = 'sidebarBackdrop';
+            backdrop.className = 'sidebar-backdrop';
+            document.body.appendChild(backdrop);
+        }
+        const closeDrawer = () => {
+            sidebar.classList.remove('open');
+            backdrop.classList.remove('open');
+        };
+        const toggleDrawer = () => {
+            const isOpen = sidebar.classList.toggle('open');
+            backdrop.classList.toggle('open', isOpen);
+        };
+        menuBtn.addEventListener('click', toggleDrawer);
+        backdrop.addEventListener('click', closeDrawer);
+        sidebar.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', closeDrawer);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeDrawer();
+        });
+    }
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', logoutUser);
+    }
+}
+
+function quickTrialLogin(email) {
+    const normalized = String(email || '').trim().toLowerCase();
+    const meta = KAYAN_DEMO_ACCOUNTS[normalized];
+    if (!meta) return;
+    setCurrentUser({ id: 'local-' + normalized.split('@')[0], email: normalized, ...meta, authMode: 'local_trial' });
+    KayanStore.init();
+    window.location.href = getPageRedirectForRole(meta.role);
+}
+
+function initLoginPage() {
+    const form = document.getElementById('loginForm');
+    if (!form) return;
+
+    const existing = getCurrentUser();
+    if (existing && existing.authMode === 'local_trial') {
+        window.location.href = getPageRedirectForRole(existing.role);
+        return;
+    }
+
+    const emailInput = document.getElementById('email');
+    const passInput = document.getElementById('password');
+    const alertBox = document.getElementById('alertBox');
+
+    function showAlert(msg, type = 'error') {
+        if (!alertBox) return;
+        alertBox.className = `alert ${type}`;
+        alertBox.textContent = msg;
+    }
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = emailInput.value.trim().toLowerCase();
+        const password = passInput.value;
+
+        if (!email) {
+            showAlert('يرجى إدخال البريد الإلكتروني أو استخدام أزرار الدخول السريع بالأسفل.');
+            return;
+        }
+
+        const meta = KAYAN_DEMO_ACCOUNTS[email] || {
+            name: email.split('@')[0],
+            role: 'branch',
+            branch: 'المهندسين',
+            title: 'حساب تجريبي'
+        };
+
+        // وضع التجربة المحلي: يقبل أي كلمة مرور
+        void password;
+        setCurrentUser({ id: 'local-' + email.split('@')[0], email, ...meta, authMode: 'local_trial' });
+        KayanStore.init();
+        showAlert('تم الدخول لنسخة التجربة المحلية، جارٍ التحويل...', 'success');
+        setTimeout(() => window.location.href = getPageRedirectForRole(meta.role), 250);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initLoginPage);

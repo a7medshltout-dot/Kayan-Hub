@@ -3,17 +3,72 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="refresh" content="0; url=html/index.html" />
-    <title>عيادات كيان التخصصية | Kayan Medical Hub</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="نسخة تجريبية محلية - عيادات كيان التخصصية" />
+    <title>نسخة التجربة المحلية | عيادات كيان التخصصية</title>
     <meta name="theme-color" content="#0f1f38" />
-    <link rel="manifest" href="manifest.json" />
-    <link rel="apple-touch-icon" href="icons/icon-192.svg" />
-    <script>
-      window.location.replace('html/index.html');
-    </script>
+    <link rel="manifest" href="../manifest.json" />
+    <link rel="apple-touch-icon" href="../icons/icon-192.svg" />
+    <link rel="stylesheet" href="../css/style.css" />
   </head>
-  <body style="font-family:system-ui,sans-serif;direction:rtl;text-align:center;padding:48px;color:#0f1f38;background:#f4f7fb;">
-    <p>جاري فتح نظام عيادات كيان التخصصية...</p>
-    <p><a href="html/index.html" style="color:#c99b3b;font-weight:700;">اضغط هنا للدخول إذا لم يتم التوجيه تلقائيًا</a></p>
+  <body class="login-page">
+    <div class="login-card">
+      <div class="logo-badge">K</div>
+      <h1>عيادات كيان التخصصية</h1>
+      <p class="subtitle">🧪 نسخة تجريبية محلية — بدون قاعدة بيانات</p>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="form-group">
+          <label for="email">البريد الإلكتروني</label>
+          <input
+            type="email"
+            id="email"
+            placeholder="name@kayan.local"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">كلمة المرور (أي كلمة مرور للتجربة)</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="••••••••"
+          />
+        </div>
+
+        <button type="submit" class="btn-primary" id="loginBtn">
+          دخول للنسخة التجريبية
+        </button>
+      </form>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e2e8f0;text-align:right;">
+        <div style="font-size:12.5px;font-weight:700;color:#475569;margin-bottom:10px;text-align:center;">⚡ دخول سريع للتجربة (بضغطة واحدة)</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+          <button type="button" class="btn-gold btn-sm" onclick="quickTrialLogin('admin@kayan.local')">👑 المدير العام</button>
+          <button type="button" class="btn-nutrition btn-sm" onclick="quickTrialLogin('crm@kayan.local')">📞 خدمة العملاء</button>
+          <button type="button" class="btn-outline btn-sm" onclick="quickTrialLogin('mohandseen@kayan.local')">فرع المهندسين</button>
+          <button type="button" class="btn-outline btn-sm" onclick="quickTrialLogin('tanta@kayan.local')">فرع طنطا</button>
+          <button type="button" class="btn-outline btn-sm" onclick="quickTrialLogin('kafr@kayan.local')">فرع كفر الزيات</button>
+          <button type="button" class="btn-outline btn-sm" onclick="quickTrialLogin('basyoun@kayan.local')">فرع بسيون</button>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0;text-align:center;">
+        <div id="trialSeedStatus" style="font-size:12px;color:#334155;font-weight:700;margin-bottom:8px;">جارٍ فحص البيانات المحلية...</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn-outline btn-sm" onclick="const r = seed500TrialPatients(true); document.getElementById('trialSeedStatus').textContent = '📦 البيانات المحلية الحالية: ' + r.patients + ' مريض · ' + r.sessions + ' كشف/جلسة'; showToast('تم تحميل ' + r.patients + ' مريض للتجربة المحلية');">🧪 توليد 500 مريض</button>
+          <button type="button" class="btn-danger btn-sm" onclick="if(confirm('تصفير كل بيانات التجربة المحلية؟')){ clearTrialData(); document.getElementById('trialSeedStatus').textContent = '📦 قاعدة البيانات المحلية فارغة (0 مريض)'; showToast('تم تصفير البيانات المحلية'); }">🗑️ تصفير البيانات</button>
+        </div>
+      </div>
+
+      <div id="alertBox" class="alert"></div>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/supabase-sync.js"></script>
+    <script src="../js/seed-500.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/pwa.js"></script>
   </body>
 </html>
