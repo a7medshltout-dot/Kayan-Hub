@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>لوحة المدير العام والـ KPI | عيادات كيان التخصصية</title>
+    <meta name="theme-color" content="#0f1f38" />
+    <link rel="manifest" href="../manifest.json" />
+    <link rel="apple-touch-icon" href="../icons/icon-192.svg" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <style>
+      .bar-track {
+        width: 100%;
+        height: 10px;
+        background: #eef2f6;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 6px;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--kayan-navy) 0%, var(--kayan-gold) 100%);
+      }
+      .bar-fill.nutrition { background: var(--nutrition); }
+      .bar-fill.success { background: var(--success); }
+      .analytics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      .bar-row { margin-bottom: 12px; }
+      .bar-row-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--kayan-navy);
+      }
+      .ai-card {
+        border: 1.5px solid #d4af37;
+        background: linear-gradient(135deg, #0f1f38 0%, #193056 100%);
+        color: #fff;
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .ai-card h3 { color: #fff; margin: 0; font-size: 16px; }
+      .ai-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+      .ai-chip {
+        background: rgba(255,255,255,0.12);
+        color: #f8fafc;
+        border: 1px solid rgba(255,255,255,0.22);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .ai-chip:hover { background: rgba(201,155,59,0.35); border-color: #c99b3b; }
+      .ai-input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .ai-input-row input {
+        flex: 1;
+        min-width: 220px;
+        border-radius: 10px;
+        border: 1px solid rgba(255,255,255,0.25);
+        padding: 10px 14px;
+        background: rgba(255,255,255,0.96);
+        color: #0f1f38;
+        font-family: inherit;
+        font-size: 13.5px;
+      }
+      .ai-answer {
+        margin-top: 12px;
+        background: rgba(255,255,255,0.96);
+        color: #0f1f38;
+        border-radius: 10px;
+        padding: 14px;
+        font-size: 13.5px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        display: none;
+      }
+      .ai-answer.show { display: block; }
+    </style>
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+          <div class="logo-badge">K</div>
+          <div>
+            <h2>عيادات كيان</h2>
+            <span>لوحة المدير العام</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav"></nav>
+
+        <div class="sidebar-footer">
+          <div class="user-mini-card">
+            <div class="user-name" id="sidebarUserName">المدير العام</div>
+            <div class="user-role" id="sidebarUserRole">جاري التحميل...</div>
+          </div>
+          <button type="button" class="btn-logout" id="logoutBtn">تسجيل الخروج</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="topbar-title-wrap">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+            <div>
+              <h1>لوحة المدير العام — KPI وتحليل البيانات</h1>
+              <div class="topbar-subtitle" id="todayDateLabel">مقارنة الأربع فروع · مقارنة الدكاترة · معدلات الحضور · إدارة الأطباء · Gemini AI</div>
+            </div>
+          </div>
+          <div class="topbar-actions" id="topbarActions">
+            <select id="periodFilter" style="padding:6px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13px;font-weight:700;">
+              <option value="today">اليوم</option>
+              <option value="week">آخر 7 أيام</option>
+              <option value="month">هذا الشهر</option>
+              <option value="all" selected>كل الفترة</option>
+            </select>
+            <button type="button" class="btn-outline btn-sm" onclick="window.print()">🖨 طباعة</button>
+            <button type="button" class="btn-gold btn-sm" id="exportCsvBtn">⬇ CSV</button>
+            <button type="button" class="btn-outline btn-sm" id="exportBackupBtn">⬇ JSON</button>
+          </div>
+        </header>
+
+        <div class="page-body">
+          <!-- مساعد الذكاء الاصطناعي للمدير العام (Gemini AI) -->
+          <section class="ai-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <h3>✨ مساعد المدير العام الذكي (Gemini AI)</h3>
+                <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">اسأل عن أداء أي فرع أو دكتور أو معدل حضور أو إيرادات — يقرأ أرقام العيادة الحالية مباشرة.</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select id="geminiModelSelect" style="padding:5px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.12);color:#fff;font-size:12px;">
+                  <option value="gemini-3.5-flash-lite" style="color:#0f1f38;" selected>Gemini 3.5 Flash Lite (سريع)</option>
+                  <option value="gemini-2.5-pro" style="color:#0f1f38;">Gemini 2.5 Pro (تحليل عميق)</option>
+                </select>
+                <button type="button" class="btn-gold btn-sm" id="openGeminiKeyModalBtn">🔑 إعداد مفتاح API</button>
+              </div>
+            </div>
+            <div class="ai-chips">
+              <button type="button" class="ai-chip" data-q="إيه هو أعلى فرع دخلاً وأعلى فرع في صافي الربح؟ وإيه توصيتك لتحسين الأقل؟">🏆 مقارنة الفروع والتوصيات</button>
+              <button type="button" class="ai-chip" data-q="اعملي مقارنة بين الدكاترة من حيث الدخل وعدد الكشوفات والجلسات">👨‍⚕️ مقارنة دخل الدكاترة</button>
+              <button type="button" class="ai-chip" data-q="إيه معدل حضور خدمة العملاء ومعدل حضور الجلسات في كل فرع؟">📊 معدلات الحضور</button>
+              <button type="button" class="ai-chip" data-q="ملخص مالي شامل للفترة المختارة (الإيرادات، المصروفات، صافي الربح)">💰 الملخص المالي</button>
+            </div>
+            <form id="aiAskForm" class="ai-input-row">
+              <input type="text" id="aiQuestionInput" placeholder="اكتب سؤالك هنا... مثال: مين أكتر دكتور دخل فلوس في فرع كفر الزيات؟" />
+              <button type="submit" class="btn-gold" id="aiAskBtn">اسأل Gemini</button>
+            </form>
+            <div class="ai-answer" id="aiAnswerBox"></div>
+          </section>
+
+          <!-- مؤشرات الأداء الرئيسية KPI -->
+          <section class="kpi-grid" id="kpiGrid"></section>
+
+          <!-- التحليل البصري السريع -->
+          <section class="analytics-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>مقارنة دخل الأربع فروع</h3>
+              </div>
+              <div class="card-body" id="branchesChartBody"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>معدل حضور الجلسات في كل فرع</h3>
+              </div>
+              <div class="card-body" id="sessionAttendanceChartBody"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>توزيع الإيرادات حسب القسم</h3>
+              </div>
+              <div class="card-body" id="servicesChartBody"></div>
+            </div>
+          </section>
+
+          <!-- جدول مقارنة الأربع فروع -->
+          <section class="card">
+            <div class="card-header">
+              <h3>تقرير مقارنة الأربع فروع التفصيلي</h3>
+              <span class="badge badge-branch">المهندسين · طنطا · كفر الزيات · بسيون</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الفرع</th>
+                    <th>الكشوفات</th>
+                    <th>الجلسات</th>
+                    <th>التغذية</th>
+                    <th>الباكدجات</th>
+                    <th>حضور الجلسات</th>
+                    <th>حضور خدمة العملاء</th>
+                    <th>إجمالي الدخل</th>
+                    <th>المصروفات</th>
+                    <th>الصافي</th>
+                    <th>الحصة</th>
+                  </tr>
+                </thead>
+                <tbody id="branchComparisonBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- جدول مقارنة الدكاترة -->
+          <section class="card">
+            <div class="card-header">
+              <h3>مقارنة الدكاترة لكل فرع (الكشوفات · الجلسات · الدخل)</h3>
+              <div class="toolbar">
+                <select id="docAnalyticsBranchFilter">
+                  <option value="">كل الفروع</option>
+                  <option value="المهندسين">المهندسين</option>
+                  <option value="طنطا">طنطا</option>
+                  <option value="كفر الزيات">كفر الزيات</option>
+                  <option value="بسيون">بسيون</option>
+                </select>
+                <button type="button" class="btn-primary btn-sm" id="dashAddDoctorBtn">+ إضافة دكتور</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الترتيب</th>
+                    <th>اسم الطبيب</th>
+                    <th>التخصص</th>
+                    <th>عدد الكشوفات</th>
+                    <th>دخل الكشوفات</th>
+                    <th>عدد الجلسات</th>
+                    <th>دخل الجلسات/الباكدجات</th>
+                    <th>إجمالي الدخل</th>
+                    <th>الأداء النسبي</th>
+                  </tr>
+                </thead>
+                <tbody id="doctorAnalyticsBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- قائمة وإدارة الأطباء والفروع مباشرة من لوحة المدير العام -->
+          <section class="card">
+            <div class="card-header">
+              <h3>إدارة الأطباء وتوزيعهم على الفروع</h3>
+              <div class="toolbar">
+                <input type="text" id="dashDocSearch" class="search-input" placeholder="ابحث باسم الطبيب..." />
+                <a href="settings.html" class="btn-outline btn-sm">فتح صفحة الإعدادات الكاملة</a>
+                <button type="button" class="btn-primary btn-sm" id="dashAddDoctorBtn2">+ إضافة دكتور</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>اسم الطبيب</th>
+                    <th>المجال / التخصص</th>
+                    <th>الفروع التي يعمل بها</th>
+                    <th>الهاتف</th>
+                    <th>الحالة</th>
+                    <th>إجراء</th>
+                  </tr>
+                </thead>
+                <tbody id="dashDoctorsManageBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- نافذة إعداد مفتاح Gemini API -->
+    <div class="modal-backdrop" id="geminiKeyModal">
+      <div class="modal" style="max-width:520px;">
+        <div class="modal-header">
+          <h3>🔑 إعداد مفتاح Gemini API</h3>
+          <button type="button" class="modal-close" data-close-modal>&times;</button>
+        </div>
+        <form id="geminiKeyForm">
+          <div class="modal-body">
+            <p style="font-size:13px;color:#475569;line-height:1.6;margin-bottom:12px;">
+              المفتاح يُحفظ محلياً داخل متصفح جهاز المدير العام فقط (لا يُرفع إلى GitHub ولا يُشارك مع أي مستخدم آخر).
+            </p>
+            <div class="form-group">
+              <label for="geminiApiKeyInput">مفتاح Google Gemini API Key</label>
+              <input type="password" id="geminiApiKeyInput" placeholder="AQ... أو AIza..." />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-danger btn-sm" id="clearGeminiKeyBtn">مسح المفتاح</button>
+            <button type="button" class="btn-outline" data-close-modal>إلغاء</button>
+            <button type="submit" class="btn-primary">حفظ المفتاح</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- نافذة إضافة / تعديل طبيب مباشرة من لوحة المدير العام -->
+    <div class="modal-backdrop" id="dashDoctorModal">
+      <div class="modal" style="max-width:640px;">
+        <div class="modal-header">
+          <h3 id="dashDoctorModalTitle">إضافة طبيب جديد</h3>
+          <button type="button" class="modal-close" data-close-modal>&times;</button>
+        </div>
+        <form id="dashDoctorForm">
+          <input type="hidden" id="dDocId" />
+          <div class="modal-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="dDocName">اسم الطبيب</label>
+                <input type="text" id="dDocName" placeholder="مثال: د/ حسام حسن" required />
+              </div>
+              <div class="form-group">
+                <label for="dDocPhone">رقم الهاتف (اختياري)</label>
+                <input type="tel" id="dDocPhone" placeholder="010xxxxxxxx" />
+              </div>
+              <div class="form-group">
+                <label for="dDocField">المجال</label>
+                <select id="dDocField" required>
+                  <option value="كشف">كشف</option>
+                  <option value="جلسات">جلسات</option>
+                  <option value="كشف وجلسات">كشف وجلسات</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="dDocRole">التخصص الأساسي</label>
+                <select id="dDocRole" required>
+                  <option value="كشف علاج طبيعي">كشف علاج طبيعي</option>
+                  <option value="كشف مخ وأعصاب وعمود فقري">كشف مخ وأعصاب وعمود فقري</option>
+                  <option value="كشف عظام">كشف عظام</option>
+                  <option value="تغذية علاجية (كشف وجلسات)">تغذية علاجية (كشف وجلسات)</option>
+                  <option value="أخصائي علاج طبيعي (جلسات)">أخصائي علاج طبيعي (جلسات)</option>
+                  <option value="كشف وجلسات علاج طبيعي">كشف وجلسات علاج طبيعي</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="dDocActive">الحالة</label>
+                <select id="dDocActive">
+                  <option value="true">نشط</option>
+                  <option value="false">غير نشط</option>
+                </select>
+              </div>
+              <div class="form-group full-width">
+                <label>الفروع التي يعمل بها الطبيب (مع إمكانية تخصيص الدور لكل فرع):</label>
+                <div id="dashBranchAssignContainer" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" data-close-modal>إلغاء</button>
+            <button type="submit" class="btn-primary">حفظ بيانات الطبيب</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/config.js"></script>
+    <script src="../js/supabase-sync.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/dashboard.js"></script>
+    <script src="../js/pwa.js"></script>
+  </body>
+</html>
