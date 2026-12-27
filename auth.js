@@ -168,21 +168,12 @@ function hydrateUserShell(user) {
     }
 }
 
-function quickTrialLogin(email) {
-    const normalized = String(email || '').trim().toLowerCase();
-    const meta = KAYAN_DEMO_ACCOUNTS[normalized];
-    if (!meta) return;
-    setCurrentUser({ id: 'local-' + normalized.split('@')[0], email: normalized, ...meta, authMode: 'local_trial' });
-    KayanStore.init();
-    window.location.href = getPageRedirectForRole(meta.role);
-}
-
 function initLoginPage() {
     const form = document.getElementById('loginForm');
     if (!form) return;
 
     const existing = getCurrentUser();
-    if (existing && existing.authMode === 'local_trial') {
+    if (existing && existing.authMode === 'supabase') {
         window.location.href = getPageRedirectForRole(existing.role);
         return;
     }
@@ -190,6 +181,7 @@ function initLoginPage() {
     const emailInput = document.getElementById('email');
     const passInput = document.getElementById('password');
     const alertBox = document.getElementById('alertBox');
+    const loginBtn = document.getElementById('loginBtn');
 
     function showAlert(msg, type = 'error') {
         if (!alertBox) return;
@@ -197,29 +189,49 @@ function initLoginPage() {
         alertBox.textContent = msg;
     }
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = emailInput.value.trim().toLowerCase();
         const password = passInput.value;
 
-        if (!email) {
-            showAlert('يرجى إدخال البريد الإلكتروني أو استخدام أزرار الدخول السريع بالأسفل.');
+        if (!email || !password) {
+            showAlert('يرجى إدخال البريد الإلكتروني وكلمة المرور.');
             return;
         }
 
-        const meta = KAYAN_DEMO_ACCOUNTS[email] || {
-            name: email.split('@')[0],
-            role: 'branch',
-            branch: 'المهندسين',
-            title: 'حساب تجريبي'
-        };
+        if (!supabaseClient) {
+            showAlert('تعذر الاتصال بخادم التحقق (Supabase). تأكد من اتصال الإنترنت ثم أعد المحاولة.');
+            return;
+        }
 
-        // وضع التجربة المحلي: يقبل أي كلمة مرور
-        void password;
-        setCurrentUser({ id: 'local-' + email.split('@')[0], email, ...meta, authMode: 'local_trial' });
-        KayanStore.init();
-        showAlert('تم الدخول لنسخة التجربة المحلية، جارٍ التحويل...', 'success');
-        setTimeout(() => window.location.href = getPageRedirectForRole(meta.role), 250);
+        loginBtn.disabled = true;
+        loginBtn.textContent = 'جارٍ التحقق...';
+
+        try {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error || !data?.user) {
+                showAlert('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+                return;
+            }
+
+            const meta = KAYAN_DEMO_ACCOUNTS[email] || {
+                name: data.user.user_metadata?.name || email.split('@')[0],
+                role: data.user.user_metadata?.role || 'branch',
+                branch: data.user.user_metadata?.branch || 'المهندسين',
+                title: data.user.user_metadata?.title || 'سكرتارية فرع'
+            };
+
+            setCurrentUser({ id: data.user.id, email: data.user.email, ...meta, authMode: 'supabase' });
+            KayanStore.init();
+            showAlert('تم تسجيل الدخول بنجاح، جارٍ التحويل...', 'success');
+            setTimeout(() => window.location.href = getPageRedirectForRole(meta.role), 300);
+        } catch (err) {
+            console.error(err);
+            showAlert('حدث خطأ أثناء تسجيل الدخول. تأكد من الاتصال بالإنترنت.');
+        } finally {
+            loginBtn.disabled = false;
+            loginBtn.textContent = 'دخول للسيستم';
+        }
     });
 }
 

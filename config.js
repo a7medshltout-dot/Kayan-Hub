@@ -1,7 +1,16 @@
-// نسخة تجريبية محلية مستقلة تماماً عن قاعدة البيانات (Offline Trial Mode)
-const SUPABASE_URL = '';
-const SUPABASE_KEY = '';
+// إعدادات الربط مع Supabase لنظام عيادات كيان التخصصية
+// ملاحظة: تم تصحيح الرابط بإزالة /rest/v1/ لأن مكتبة Supabase تضيفه تلقائياً
+const SUPABASE_URL = 'https://qxqdwqxrfbgwjhyuoosm.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_pQZH1iYuJTl5WsWxlc4_uA_NZjcW-0B';
+
 let supabaseClient = null;
+try {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+} catch (err) {
+    console.warn('تعذر تهيئة عميل Supabase، سيتم العمل بالوضع المحلي مؤقتاً:', err);
+}
 
 // الثوابت الأساسية للنظام
 const KAYAN_BRANCHES = ['المهندسين', 'طنطا', 'كفر الزيات', 'بسيون'];
@@ -49,14 +58,14 @@ const KAYAN_DOCTOR_FIELDS = ['كشف', 'جلسات', 'كشف وجلسات'];
 const KAYAN_DAYS_AR = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
 
 const KAYAN_STORAGE_KEYS = {
-    USER: 'kayan_current_user_local_trial_v2',
-    PATIENTS: 'kayan_patients_local_trial_v2',
-    SESSIONS: 'kayan_sessions_local_trial_v2',
-    PACKAGES: 'kayan_packages_local_trial_v2',
-    FIXED_APPTS: 'kayan_fixed_appointments_local_trial_v2',
-    DOCTORS: 'kayan_doctors_local_trial_v2',
-    EXPENSES: 'kayan_expenses_local_trial_v2',
-    CRM: 'kayan_crm_requests_local_trial_v2'
+    USER: 'kayan_current_user_prod',
+    PATIENTS: 'kayan_patients_prod',
+    SESSIONS: 'kayan_sessions_prod',
+    PACKAGES: 'kayan_packages_prod',
+    FIXED_APPTS: 'kayan_fixed_appointments_prod',
+    DOCTORS: 'kayan_doctors_prod',
+    EXPENSES: 'kayan_expenses_prod',
+    CRM: 'kayan_crm_requests_prod'
 };
 
 // حسابات النظام الأساسية (الأقسام الثلاثة: المدير العام، سكرتارية الفروع الأربعة، خدمة العملاء)
