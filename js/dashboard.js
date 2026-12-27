@@ -457,11 +457,11 @@ async function askGeminiAssistant(question) {
         return;
     }
 
-    const model = document.getElementById('geminiModelSelect')?.value || 'gemini-2.5-flash';
+    const model = document.getElementById('geminiModelSelect')?.value || 'gemini-3.5-flash-lite';
     const context = buildClinicContextSummary();
     btn.disabled = true;
     btn.textContent = 'جارٍ التحليل...';
-    box.textContent = '⏳ Gemini يحلل بيانات العيادة الآن...';
+    box.textContent = '⏳ Gemini يحلل البيانات الآن...';
 
     try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -470,7 +470,7 @@ async function askGeminiAssistant(question) {
             body: JSON.stringify({
                 system_instruction: {
                     parts: [{
-                        text: 'أنت مساعد إداري ومالي ذكي للمدير العام لمجموعة عيادات كيان التخصصية. أجب دائماً باللغة العربية (واضحة ومختصرة وعملية) بناءً على الأرقام المرفقة فقط دون اختلاق أي بيانات.'
+                        text: 'أنت مساعد ذكي وإداري للمدير العام لمجموعة عيادات كيان التخصصية. أجب باللغة العربية بأسلوب واضح ومباشر. إذا كان السؤال عن أرقام العيادة أو الفروع أو الدكاترة فاعتمد فقط على البيانات المرفقة دون اختلاق أرقام، وإذا كان السؤال عاماً أو إدارياً فأجب عليه بحرية وفائدة.'
                     }]
                 },
                 contents: [{
