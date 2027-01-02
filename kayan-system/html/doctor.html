@@ -6,14 +6,15 @@
     <title>قسم الأطباء والأخصائيين | عيادات كيان التخصصية</title>
     <meta name="theme-color" content="#0f1f38" />
     <link rel="manifest" href="../manifest.json" />
-    <link rel="apple-touch-icon" href="../icons/icon-192.svg" />
+    <link rel="icon" type="image/png" href="../icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="../icons/icon-192.png" />
     <link rel="stylesheet" href="../css/style.css" />
   </head>
   <body>
     <div class="app-layout">
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
-          <div class="logo-badge">K</div>
+          <img src="../icons/kayan-logo.jpg" alt="شعار عيادات كيان" class="logo-badge-img" />
           <div>
             <h2>عيادات كيان</h2>
             <span>قسم الأطباء والأخصائيين</span>
@@ -80,6 +81,7 @@
                       <th>السن</th>
                       <th>طبيب الكشف</th>
                       <th>وقت دخول العيادة</th>
+                      <th>حالة الدور</th>
                       <th>الإجراء بعد الكشف</th>
                       <th>التشخيص (لحالات الجلسات)</th>
                       <th>إجراء</th>
@@ -116,11 +118,13 @@
                       <th>الميعاد (الساعة)</th>
                       <th>كود المريض</th>
                       <th>الاسم</th>
+                      <th>السن / العنوان</th>
                       <th>رقم الهاتف</th>
                       <th>الأخصائي</th>
                       <th>الفرع</th>
                       <th>المصدر / الأيام الثابتة</th>
                       <th>البروتوكول (تشخيص طبيب الكشف)</th>
+                      <th>إجراء</th>
                     </tr>
                   </thead>
                   <tbody id="specialistsBody"></tbody>
@@ -130,6 +134,20 @@
           </section>
         </div>
       </main>
+    </div>
+
+    <!-- نافذة السجل الطبي والزيارات السابقة للمريض -->
+    <div class="modal-backdrop" id="patientHistoryModal">
+      <div class="modal" style="max-width:680px;">
+        <div class="modal-header">
+          <h3 id="patientHistoryTitle">السجل الطبي والزيارات السابقة</h3>
+          <button type="button" class="modal-close" data-close-modal>&times;</button>
+        </div>
+        <div class="modal-body" id="patientHistoryBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" data-close-modal>إغلاق</button>
+        </div>
+      </div>
     </div>
 
     <!-- نافذة إضافة/تعديل التشخيص عن طريق طبيب الكشف -->

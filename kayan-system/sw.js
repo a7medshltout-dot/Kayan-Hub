@@ -1,9 +1,12 @@
-const CACHE_NAME = 'kayan-medical-hub-v8';
+const CACHE_NAME = 'kayan-medical-hub-v15';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
+  './icons/kayan-logo.jpg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './icons/icon-192.svg',
   './icons/icon-512.svg',
   './html/index.html',

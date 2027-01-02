@@ -233,7 +233,7 @@ function deleteSession(id) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    patientUser = requireAuth();
+    patientUser = requireRole(['branch', 'admin']);
     if (!patientUser) return;
 
     KayanStore.init();

@@ -65,7 +65,8 @@ const KAYAN_STORAGE_KEYS = {
     FIXED_APPTS: 'kayan_fixed_appointments_prod',
     DOCTORS: 'kayan_doctors_prod',
     EXPENSES: 'kayan_expenses_prod',
-    CRM: 'kayan_crm_requests_prod'
+    CRM: 'kayan_crm_requests_prod',
+    CLOSINGS: 'kayan_closings_prod'
 };
 
 // حسابات النظام الأساسية (الأقسام الثلاثة: المدير العام، سكرتارية الفروع الأربعة، خدمة العملاء)
@@ -236,6 +237,9 @@ function seedInitialDataIfEmpty() {
     if (!localStorage.getItem(KAYAN_STORAGE_KEYS.CRM)) {
         localStorage.setItem(KAYAN_STORAGE_KEYS.CRM, JSON.stringify([]));
     }
+    if (!localStorage.getItem(KAYAN_STORAGE_KEYS.CLOSINGS)) {
+        localStorage.setItem(KAYAN_STORAGE_KEYS.CLOSINGS, JSON.stringify([]));
+    }
 }
 
 const KayanStore = {
@@ -254,6 +258,8 @@ const KayanStore = {
     saveExpenses(list) { localStorage.setItem(KAYAN_STORAGE_KEYS.EXPENSES, JSON.stringify(list)); },
     getCRM() { seedInitialDataIfEmpty(); return JSON.parse(localStorage.getItem(KAYAN_STORAGE_KEYS.CRM) || '[]'); },
     saveCRM(list) { localStorage.setItem(KAYAN_STORAGE_KEYS.CRM, JSON.stringify(list)); },
+    getClosings() { seedInitialDataIfEmpty(); return JSON.parse(localStorage.getItem(KAYAN_STORAGE_KEYS.CLOSINGS) || '[]'); },
+    saveClosings(list) { localStorage.setItem(KAYAN_STORAGE_KEYS.CLOSINGS, JSON.stringify(list)); },
     exportBackup() {
         const data = {
             exportedAt: new Date().toISOString(),
@@ -263,7 +269,8 @@ const KayanStore = {
             packages: this.getPackages(),
             fixedAppointments: this.getFixedAppointments(),
             expenses: this.getExpenses(),
-            crm: this.getCRM()
+            crm: this.getCRM(),
+            closings: this.getClosings()
         };
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -272,5 +279,146 @@ const KayanStore = {
         a.download = `kayan-backup-${getTodayISO()}.json`;
         a.click();
         URL.revokeObjectURL(url);
+    },
+    importBackup(data) {
+        if (!data || typeof data !== 'object') {
+            throw new Error('ملف النسخة الاحتياطية غير صالح.');
+        }
+        const map = [
+            ['doctors', (v) => this.saveDoctors(v)],
+            ['patients', (v) => this.savePatients(v)],
+            ['sessions', (v) => this.saveSessions(v)],
+            ['packages', (v) => this.savePackages(v)],
+            ['fixedAppointments', (v) => this.saveFixedAppointments(v)],
+            ['expenses', (v) => this.saveExpenses(v)],
+            ['crm', (v) => this.saveCRM(v)],
+            ['closings', (v) => this.saveClosings(v)]
+        ];
+        let importedCount = 0;
+        map.forEach(([key, setter]) => {
+            if (Array.isArray(data[key])) {
+                setter(data[key]);
+                importedCount += data[key].length;
+            }
+        });
+        return importedCount;
     }
 };
+
+// دوال فحص تضارب المواعيد ورسائل المتابعة الذكية
+function getTomorrowISO() {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function normalizeTimeHHMM(timeStr) {
+    const m = String(timeStr || '').trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return '';
+    return `${String(m[1]).padStart(2, '0')}:${m[2]}`;
+}
+
+function checkDoctorTimeConflicts({ doctor, branch, date, time, days = '', excludeId = '', source = '' }) {
+    const cleanDoc = String(doctor || '').trim();
+    const cleanTime = normalizeTimeHHMM(time);
+    if (!cleanDoc || !cleanTime) return [];
+
+    const conflicts = [];
+    const targetDay = date ? getArabicDayName(date) : '';
+    const dayTokens = String(days || '').split(/[-,،/]/).map(t => t.trim()).filter(Boolean);
+
+    // 1) الجلسات والكشوفات المسجلة في نفس التاريخ والوقت
+    if (date) {
+        KayanStore.getSessions().forEach(s => {
+            if (source === 'session' && s.id === excludeId) return;
+            if (s.status === 'ملغاة') return;
+            if (s.doctor !== cleanDoc || s.date !== date) return;
+            if (branch && s.branch && s.branch !== branch) return;
+            if (normalizeTimeHHMM(s.time) === cleanTime) {
+                conflicts.push(`يوجد ${s.type || 'موعد'} مسجل للمريض «${s.patientName}» الساعة ${s.time}`);
+            }
+        });
+    }
+
+    // 2) حجوزات خدمة العملاء في نفس التاريخ والوقت
+    if (date) {
+        KayanStore.getCRM().forEach(c => {
+            if (source === 'crm' && c.id === excludeId) return;
+            if (c.attended === 'لم يحضر') return;
+            if (c.doctor !== cleanDoc || c.date !== date) return;
+            if (branch && c.branch && c.branch !== branch) return;
+            if (normalizeTimeHHMM(c.time) === cleanTime) {
+                conflicts.push(`يوجد حجز خدمة عملاء للمريض «${c.name}» الساعة ${c.time}`);
+            }
+        });
+    }
+
+    // 3) المواعيد الثابتة في نفس اليوم والوقت
+    const checkDays = targetDay ? [targetDay] : dayTokens;
+    if (checkDays.length > 0) {
+        KayanStore.getFixedAppointments().forEach(f => {
+            if (source === 'fixed' && f.id === excludeId) return;
+            if (f.doctor !== cleanDoc) return;
+            if (branch && f.branch && f.branch !== branch) return;
+            if (normalizeTimeHHMM(f.time) !== cleanTime) return;
+            const fDays = String(f.days || '');
+            const matchedDay = checkDays.find(d => fDays.includes(d));
+            if (matchedDay) {
+                conflicts.push(`يوجد موعد ثابت للمريض «${f.patientName}» يوم ${matchedDay} الساعة ${f.time}`);
+            }
+        });
+    }
+
+    return conflicts;
+}
+
+function formatWhatsAppPhone(phone) {
+    let cleanPhone = String(phone || '').replace(/[^\d]/g, '');
+    if (cleanPhone.startsWith('01') && cleanPhone.length === 11) {
+        cleanPhone = '2' + cleanPhone;
+    } else if (!cleanPhone.startsWith('20') && cleanPhone.length === 10) {
+        cleanPhone = '20' + cleanPhone;
+    }
+    return cleanPhone;
+}
+
+function buildPaymentReminderLink(phone, patientName, packageName, remainingAmount, branch) {
+    const cleanPhone = formatWhatsAppPhone(phone);
+    const branchPhone = (branch && KAYAN_BRANCH_PHONES[branch]) ? KAYAN_BRANCH_PHONES[branch] : '';
+    const msg =
+        `أهلاً أ/ ${patientName || 'عميلنا العزيز'} 👋\n` +
+        `تحية طيبة من عيادات كيان التخصصية` + (branch ? ` - فرع ${branch}` : '') + `.\n` +
+        `نود تذكير حضرتك بوجود مبلغ متبقي قدره ${Number(remainingAmount) || 0} ج.م على باكدج (${packageName || 'الجلسات'}).\n` +
+        (branchPhone ? `☎️ سكرتارية فرع ${branch}: ${branchPhone}\n` : '') +
+        `📞 خدمة العملاء: ${KAYAN_CRM_PHONES}\n` +
+        `نشكر لحضرتك تعاونك ونتمنى لك دوام الصحة والعافية.`;
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+}
+
+function buildRenewalReminderLink(phone, patientName, packageName, remainingSessions, branch) {
+    const cleanPhone = formatWhatsAppPhone(phone);
+    const branchPhone = (branch && KAYAN_BRANCH_PHONES[branch]) ? KAYAN_BRANCH_PHONES[branch] : '';
+    const msg =
+        `أهلاً أ/ ${patientName || 'عميلنا العزيز'} 👋\n` +
+        `بنطمن على حضرتك من عيادات كيان التخصصية` + (branch ? ` - فرع ${branch}` : '') + `.\n` +
+        `المتبقي في باكدج (${packageName || 'الجلسات'}) هو ${Number(remainingSessions) || 0} جلسة فقط.\n` +
+        `لو حابب نجدد الباكدج أو نثبت مواعيد الجلسات القادمة، يسعدنا تواصلك معنا.\n` +
+        (branchPhone ? `☎️ سكرتارية فرع ${branch}: ${branchPhone}\n` : '') +
+        `📞 خدمة العملاء: ${KAYAN_CRM_PHONES}`;
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+}
+
+function buildAbsentFollowupLink(phone, patientName, lastDate, branch) {
+    const cleanPhone = formatWhatsAppPhone(phone);
+    const branchPhone = (branch && KAYAN_BRANCH_PHONES[branch]) ? KAYAN_BRANCH_PHONES[branch] : '';
+    const msg =
+        `أهلاً أ/ ${patientName || 'عميلنا العزيز'} 👋\n` +
+        `بنطمن على صحتك من عيادات كيان التخصصية` + (branch ? ` - فرع ${branch}` : '') + `.\n` +
+        `لاحظنا إن آخر زيارة لحضرتك كانت بتاريخ ${formatDateAr(lastDate)} وحابين نطمئن إن كل شيء تمام ونحدد مع حضرتك الموعد القادم.\n` +
+        (branchPhone ? `☎️ سكرتارية فرع ${branch}: ${branchPhone}\n` : '') +
+        `📞 خدمة العملاء: ${KAYAN_CRM_PHONES}`;
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
+}

@@ -212,6 +212,33 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast('تم تحميل النسخة الاحتياطية');
     });
 
+    document.getElementById('settingsImportBtn')?.addEventListener('click', () => {
+        if (!editable) return;
+        document.getElementById('settingsImportInput')?.click();
+    });
+
+    document.getElementById('settingsImportInput')?.addEventListener('change', (e) => {
+        if (!editable) return;
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const json = JSON.parse(String(reader.result || '{}'));
+                if (!confirm('سيتم استيراد البيانات من النسخة الاحتياطية واستبدال البيانات الحالية. هل أنت متأكد؟')) return;
+                const count = KayanStore.importBackup(json);
+                showToast(`تم استيراد النسخة الاحتياطية بنجاح (${count} سجل)`);
+                renderSettingsDoctors();
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر قراءة ملف JSON — تأكد أنه نسخة احتياطية صالحة', 'error');
+            } finally {
+                e.target.value = '';
+            }
+        };
+        reader.readAsText(file);
+    });
+
     resetBtn?.addEventListener('click', () => {
         if (!editable) return;
         if (!confirm('هل تريد إعادة ضبط قائمة الأطباء إلى القائمة الأساسية (11 طبيباً)؟')) return;

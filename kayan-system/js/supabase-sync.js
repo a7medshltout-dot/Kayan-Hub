@@ -169,30 +169,41 @@ const KAYAN_SYNC_TABLES = {
     crm: {
         table: 'kayan_crm_bookings',
         key: () => KAYAN_STORAGE_KEYS.CRM,
-        toRemote: c => ({
-            id: c.id,
-            name: c.name,
-            phone: c.phone,
-            address: c.address || '',
-            branch: c.branch,
-            doctor: c.doctor || '',
-            day_name: c.dayName || '',
-            date: c.date || getTodayISO(),
-            time: c.time || '',
-            attended: c.attended || 'لم يحضر بعد'
-        }),
-        fromRemote: r => ({
-            id: r.id,
-            name: r.name,
-            phone: r.phone,
-            address: r.address || '',
-            branch: r.branch,
-            doctor: r.doctor || '',
-            dayName: r.day_name || '',
-            date: r.date || '',
-            time: r.time || '',
-            attended: r.attended || 'لم يحضر بعد'
-        })
+        toRemote: c => {
+            const rawAddr = String(c.address || '').replace(/\s*\|\s*السن:\s*\d+/g, '').replace(/^السن:\s*\d+\s*\|?\s*/g, '').trim();
+            const ageVal = String(c.age || '').trim();
+            const combinedAddr = ageVal ? (rawAddr ? `${rawAddr} | السن: ${ageVal}` : `السن: ${ageVal}`) : rawAddr;
+            return {
+                id: c.id,
+                name: c.name,
+                phone: c.phone,
+                address: combinedAddr,
+                branch: c.branch,
+                doctor: c.doctor || '',
+                day_name: c.dayName || '',
+                date: c.date || getTodayISO(),
+                time: c.time || '',
+                attended: c.attended || 'لم يحضر بعد'
+            };
+        },
+        fromRemote: r => {
+            const fullAddr = String(r.address || '');
+            const m = fullAddr.match(/السن:\s*(\d+)/);
+            const cleanAddr = fullAddr.replace(/\s*\|\s*السن:\s*\d+/g, '').replace(/^السن:\s*\d+\s*\|?\s*/g, '').trim();
+            return {
+                id: r.id,
+                name: r.name,
+                phone: r.phone,
+                address: cleanAddr,
+                age: m ? m[1] : '',
+                branch: r.branch,
+                doctor: r.doctor || '',
+                dayName: r.day_name || '',
+                date: r.date || '',
+                time: r.time || '',
+                attended: r.attended || 'لم يحضر بعد'
+            };
+        }
     }
 };
 
@@ -219,15 +230,31 @@ async function pushEntityDiffToSupabase(entityName, oldList, newList) {
     if (!cfg) return;
 
     try {
+        const oldMap = new Map();
+        (oldList || []).forEach(item => {
+            if (item && item.id) {
+                oldMap.set(item.id, JSON.stringify(cfg.toRemote(item)));
+            }
+        });
+
         const newIds = new Set((newList || []).map(x => x.id));
         const deletedIds = (oldList || []).map(x => x.id).filter(id => id && !newIds.has(id));
+
+        const changedPayload = [];
+        (newList || []).forEach(item => {
+            if (!item || !item.id) return;
+            const remoteObj = cfg.toRemote(item);
+            const serialized = JSON.stringify(remoteObj);
+            if (oldMap.get(item.id) !== serialized) {
+                changedPayload.push(remoteObj);
+            }
+        });
 
         if (deletedIds.length > 0) {
             await supabaseClient.from(cfg.table).delete().in('id', deletedIds);
         }
-        if (newList && newList.length > 0) {
-            const payload = newList.map(cfg.toRemote);
-            const { error } = await supabaseClient.from(cfg.table).upsert(payload, { onConflict: 'id' });
+        if (changedPayload.length > 0) {
+            const { error } = await supabaseClient.from(cfg.table).upsert(changedPayload, { onConflict: 'id' });
             if (error) throw error;
         }
         setSyncBadge(true, '🟢 متزامن لحظياً');

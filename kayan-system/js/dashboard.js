@@ -4,6 +4,98 @@
 
 let dashUser = null;
 const GEMINI_KEY_STORAGE = 'kayan_gemini_api_key';
+let branchChartInstance = null;
+let servicesChartInstance = null;
+let monthlyChartInstance = null;
+
+function getLastSixMonthsStats() {
+    const allSessions = KayanStore.getSessions();
+    const allPackages = KayanStore.getPackages();
+    const allExpenses = KayanStore.getExpenses();
+
+    const now = new Date();
+    const months = [];
+    for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const label = d.toLocaleDateString('ar-EG', { month: 'short', year: 'numeric' });
+        const revS = allSessions.filter(s => String(s.date || '').startsWith(ym)).reduce((a, b) => a + (Number(b.paid) || 0), 0);
+        const revP = allPackages.filter(p => String(p.date || '').startsWith(ym)).reduce((a, b) => a + (Number(b.paid) || 0), 0);
+        const exp = allExpenses.filter(e => String(e.date || '').startsWith(ym)).reduce((a, b) => a + (Number(b.amount) || 0), 0);
+        const rev = revS + revP;
+        months.push({ ym, label, rev, exp, net: rev - exp });
+    }
+    return months;
+}
+
+function renderDashboardCharts(branchStats, serviceTotals) {
+    if (typeof Chart === 'undefined') return;
+
+    const branchCanvas = document.getElementById('branchChartCanvas');
+    if (branchCanvas) {
+        if (branchChartInstance) branchChartInstance.destroy();
+        branchChartInstance = new Chart(branchCanvas, {
+            type: 'bar',
+            data: {
+                labels: branchStats.map(b => b.branch),
+                datasets: [
+                    { label: 'الدخل', data: branchStats.map(b => b.totalRev), backgroundColor: '#0f1f38', borderRadius: 6 },
+                    { label: 'المصروفات', data: branchStats.map(b => b.totalExp), backgroundColor: '#dc3545', borderRadius: 6 },
+                    { label: 'الصافي', data: branchStats.map(b => b.net), backgroundColor: '#c99b3b', borderRadius: 6 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    const servicesCanvas = document.getElementById('servicesChartCanvas');
+    if (servicesCanvas) {
+        if (servicesChartInstance) servicesChartInstance.destroy();
+        servicesChartInstance = new Chart(servicesCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: ['الكشوفات', 'جلسات العلاج الطبيعي', 'التغذية العلاجية', 'الباكدجات'],
+                datasets: [{
+                    data: [serviceTotals.consultRev, serviceTotals.physioRev, serviceTotals.nutritionRev, serviceTotals.pkgRev],
+                    backgroundColor: ['#0f1f38', '#198754', '#0d9488', '#c99b3b']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+
+    const monthlyCanvas = document.getElementById('monthlyChartCanvas');
+    if (monthlyCanvas) {
+        const monthly = getLastSixMonthsStats();
+        if (monthlyChartInstance) monthlyChartInstance.destroy();
+        monthlyChartInstance = new Chart(monthlyCanvas, {
+            type: 'line',
+            data: {
+                labels: monthly.map(m => m.label),
+                datasets: [
+                    { label: 'الدخل', data: monthly.map(m => m.rev), borderColor: '#0f1f38', backgroundColor: 'rgba(15,31,56,0.12)', tension: 0.35, fill: true },
+                    { label: 'المصروفات', data: monthly.map(m => m.exp), borderColor: '#dc3545', backgroundColor: 'rgba(220,53,69,0.08)', tension: 0.35, fill: false },
+                    { label: 'صافي الربح', data: monthly.map(m => m.net), borderColor: '#c99b3b', backgroundColor: 'rgba(201,155,59,0.15)', tension: 0.35, fill: false }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+}
 
 function isInPeriod(isoDate, period) {
     if (!period || period === 'all') return true;
@@ -316,6 +408,7 @@ function renderDashboard() {
     }).join('');
 
     renderDashDoctorsManage();
+    renderDashboardCharts(branchStats, { consultRev, physioRev, nutritionRev, pkgRev });
 }
 
 // ---------- إدارة الأطباء والفروع مباشرة من لوحة المدير العام ----------
@@ -532,6 +625,29 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('exportBackupBtn')?.addEventListener('click', () => {
         KayanStore.exportBackup();
         showToast('تم تحميل النسخة الاحتياطية JSON');
+    });
+    document.getElementById('importBackupBtn')?.addEventListener('click', () => {
+        document.getElementById('importBackupInput')?.click();
+    });
+    document.getElementById('importBackupInput')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const json = JSON.parse(String(reader.result || '{}'));
+                if (!confirm('سيتم استيراد البيانات من النسخة الاحتياطية واستبدال البيانات الحالية. هل أنت متأكد؟')) return;
+                const count = KayanStore.importBackup(json);
+                showToast(`تم استيراد النسخة الاحتياطية بنجاح (${count} سجل)`);
+                renderDashboard();
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر قراءة ملف JSON — تأكد أنه نسخة احتياطية صالحة', 'error');
+            } finally {
+                e.target.value = '';
+            }
+        };
+        reader.readAsText(file);
     });
 
     document.querySelectorAll('[data-close-modal]').forEach(el => {

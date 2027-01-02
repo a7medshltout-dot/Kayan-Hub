@@ -6,7 +6,8 @@
     <title>الإعدادات وإدارة الأطباء | عيادات كيان التخصصية</title>
     <meta name="theme-color" content="#0f1f38" />
     <link rel="manifest" href="../manifest.json" />
-    <link rel="apple-touch-icon" href="../icons/icon-192.svg" />
+    <link rel="icon" type="image/png" href="../icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="../icons/icon-192.png" />
     <link rel="stylesheet" href="../css/style.css" />
   </head>
   <body>
@@ -14,7 +15,7 @@
       <!-- الشريط الجانبي -->
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
-          <div class="logo-badge">K</div>
+          <img src="../icons/kayan-logo.jpg" alt="شعار عيادات كيان" class="logo-badge-img" />
           <div>
             <h2>عيادات كيان</h2>
             <span>Kayan Medical Hub</span>
@@ -53,7 +54,6 @@
         </div>
       </aside>
 
-      <!-- المحتوى الرئيسي -->
       <main class="main-content">
         <header class="topbar">
           <div class="topbar-title-wrap">
@@ -123,6 +123,8 @@
             <div class="card-body">
               <div class="quick-actions">
                 <button type="button" class="btn-outline" id="settingsExportBtn">⬇ تحميل نسخة احتياطية كاملة (JSON)</button>
+                <button type="button" class="btn-primary" id="settingsImportBtn">⬆ استيراد نسخة احتياطية (JSON)</button>
+                <input type="file" id="settingsImportInput" accept="application/json,.json" style="display:none;" />
                 <button type="button" class="btn-gold" id="resetDoctorsBtn">↺ إعادة ضبط قائمة الـ 11 طبيب الأساسية</button>
               </div>
             </div>

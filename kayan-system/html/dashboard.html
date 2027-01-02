@@ -6,7 +6,8 @@
     <title>لوحة المدير العام والـ KPI | عيادات كيان التخصصية</title>
     <meta name="theme-color" content="#0f1f38" />
     <link rel="manifest" href="../manifest.json" />
-    <link rel="apple-touch-icon" href="../icons/icon-192.svg" />
+    <link rel="icon" type="image/png" href="../icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="../icons/icon-192.png" />
     <link rel="stylesheet" href="../css/style.css" />
     <style>
       .bar-track {
@@ -87,7 +88,7 @@
     <div class="app-layout">
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
-          <div class="logo-badge">K</div>
+          <img src="../icons/kayan-logo.jpg" alt="شعار عيادات كيان" class="logo-badge-img" />
           <div>
             <h2>عيادات كيان</h2>
             <span>لوحة المدير العام</span>
@@ -124,6 +125,8 @@
             <button type="button" class="btn-outline btn-sm" onclick="window.print()">🖨 طباعة</button>
             <button type="button" class="btn-gold btn-sm" id="exportCsvBtn">⬇ CSV</button>
             <button type="button" class="btn-outline btn-sm" id="exportBackupBtn">⬇ JSON</button>
+            <button type="button" class="btn-outline btn-sm" id="importBackupBtn">⬆ استيراد JSON</button>
+            <input type="file" id="importBackupInput" accept="application/json,.json" style="display:none;" />
           </div>
         </header>
 
@@ -158,6 +161,41 @@
 
           <!-- مؤشرات الأداء الرئيسية KPI -->
           <section class="kpi-grid" id="kpiGrid"></section>
+
+          <!-- الرسوم البيانية التفاعلية (Chart.js) ومقارنة شهر بشهر -->
+          <section class="analytics-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
+            <div class="card">
+              <div class="card-header">
+                <h3>📊 مقارنة الدخل والمصروفات والصافي للفروع</h3>
+              </div>
+              <div class="card-body">
+                <div style="position:relative;height:250px;">
+                  <canvas id="branchChartCanvas"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>🍩 توزيع الإيرادات حسب القسم</h3>
+              </div>
+              <div class="card-body">
+                <div style="position:relative;height:250px;">
+                  <canvas id="servicesChartCanvas"></canvas>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h3>📈 مقارنة شهر بشهر (آخر 6 شهور — الدخل · المصروفات · الصافي)</h3>
+            </div>
+            <div class="card-body">
+              <div style="position:relative;height:270px;">
+                <canvas id="monthlyChartCanvas"></canvas>
+              </div>
+            </div>
+          </section>
 
           <!-- التحليل البصري السريع -->
           <section class="analytics-grid">
@@ -360,6 +398,7 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     <script src="../js/config.js"></script>
     <script src="../js/supabase-sync.js"></script>
     <script src="../js/auth.js"></script>

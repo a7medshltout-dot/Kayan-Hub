@@ -14,8 +14,8 @@ function getActiveBranch() {
 }
 
 function canSecWrite() {
-    // تفعيل أزرار التعديل والحذف والإضافة والتذكير دائماً للسكرتارية والمدير العام
-    return true;
+    // السكرتارية لها صلاحية الإضافة والتعديل والحذف، والمدير العام للمراقبة فقط
+    return secUser?.role === 'branch';
 }
 
 function initSecTabs() {
@@ -332,6 +332,10 @@ function openEntryModal(category) {
     const priceLabel = document.getElementById('entryPriceLabel');
     const ageWrap = document.getElementById('entryAgeWrap');
 
+    const phoneWrap = document.getElementById('entryPhoneWrap');
+    const phoneInput = document.getElementById('entryPhone');
+    const addrWrap = document.getElementById('entryAddressWrap');
+
     if (category === 'consult') {
         titleEl.textContent = `تسجيل كشف جديد — فرع ${branch}`;
         if (doctorLabel) doctorLabel.textContent = 'الطبيب';
@@ -339,6 +343,9 @@ function openEntryModal(category) {
         if (typeLabel) typeLabel.textContent = 'نوع الزيارة';
         if (priceLabel) priceLabel.textContent = 'قيمة الكشف (ج.م)';
         if (ageWrap) ageWrap.style.display = '';
+        if (phoneWrap) phoneWrap.style.display = '';
+        if (addrWrap) addrWrap.style.display = '';
+        if (phoneInput) phoneInput.required = true;
         typeSel.innerHTML = `<option value="كشف جديد">كشف</option><option value="إعادة كشف">إعادة</option>`;
         document.getElementById('entryPrice').value = 400;
     } else if (category === 'nutrition') {
@@ -347,6 +354,9 @@ function openEntryModal(category) {
         if (typeWrap) typeWrap.style.display = 'none';
         if (priceLabel) priceLabel.textContent = 'قيمة الجلسة (ج.م)';
         if (ageWrap) ageWrap.style.display = 'none';
+        if (phoneWrap) phoneWrap.style.display = '';
+        if (addrWrap) addrWrap.style.display = '';
+        if (phoneInput) phoneInput.required = true;
         typeSel.innerHTML = `<option value="جلسة تغذية علاجية">جلسة تغذية علاجية</option>`;
         document.getElementById('entryPrice').value = 300;
     } else {
@@ -356,6 +366,9 @@ function openEntryModal(category) {
         if (typeLabel) typeLabel.textContent = 'نوع الجلسة';
         if (priceLabel) priceLabel.textContent = 'قيمة الجلسة (ج.م)';
         if (ageWrap) ageWrap.style.display = 'none';
+        if (phoneWrap) phoneWrap.style.display = 'none';
+        if (addrWrap) addrWrap.style.display = 'none';
+        if (phoneInput) phoneInput.required = false;
         typeSel.innerHTML = `<option value="جلسة علاج طبيعي">فردية</option><option value="متابعة باقة">باكدج</option>`;
         document.getElementById('entryPrice').value = 350;
     }
@@ -368,6 +381,14 @@ function openEntryModal(category) {
     const _mm = String(_now.getMinutes()).padStart(2, '0');
     document.getElementById('entryTime').value = `${_hh}:${_mm}`;
     document.getElementById('entryPaymentMethod').value = 'نقدي';
+    const statusEl = document.getElementById('entryStatus');
+    if (statusEl) statusEl.value = 'مكتملة';
+    updateEntryConflictWarning();
+
+    const seqWrap = document.getElementById('entrySessionSeqWrap');
+    const seqInput = document.getElementById('entrySessionSeq');
+    if (seqWrap) seqWrap.style.display = category === 'session' ? '' : 'none';
+    if (seqInput) seqInput.value = '';
 
     document.getElementById('entryPostAction').value = '';
     document.getElementById('entrySessionsPerWeek').value = 3;
@@ -397,18 +418,28 @@ function editSecSession(id) {
     document.getElementById('entryLookupWrap').style.display = 'none';
     document.getElementById('entryModalTitle').textContent = `تعديل سجل — ${s.patientName} (${s.patientCode || '-'})`;
 
+    const phoneWrap = document.getElementById('entryPhoneWrap');
+    const phoneInput = document.getElementById('entryPhone');
+    const addrWrap = document.getElementById('entryAddressWrap');
+
     if (category === 'consult') {
         if (doctorLabel) doctorLabel.textContent = 'الطبيب';
         if (typeWrap) typeWrap.style.display = '';
         if (typeLabel) typeLabel.textContent = 'نوع الزيارة';
         if (priceLabel) priceLabel.textContent = 'قيمة الكشف (ج.م)';
         if (ageWrap) ageWrap.style.display = '';
+        if (phoneWrap) phoneWrap.style.display = '';
+        if (addrWrap) addrWrap.style.display = '';
+        if (phoneInput) phoneInput.required = true;
         typeSel.innerHTML = `<option value="كشف جديد">كشف</option><option value="إعادة كشف">إعادة</option>`;
     } else if (category === 'nutrition') {
         if (doctorLabel) doctorLabel.textContent = 'الطبيب (دكاترة التغذية)';
         if (typeWrap) typeWrap.style.display = 'none';
         if (priceLabel) priceLabel.textContent = 'قيمة الجلسة (ج.م)';
         if (ageWrap) ageWrap.style.display = 'none';
+        if (phoneWrap) phoneWrap.style.display = '';
+        if (addrWrap) addrWrap.style.display = '';
+        if (phoneInput) phoneInput.required = true;
         typeSel.innerHTML = `<option value="جلسة تغذية علاجية">جلسة تغذية علاجية</option><option value="كشف تغذية علاجية">كشف تغذية علاجية</option>`;
     } else {
         if (doctorLabel) doctorLabel.textContent = 'طبيب الجلسات (الأخصائي)';
@@ -416,6 +447,9 @@ function editSecSession(id) {
         if (typeLabel) typeLabel.textContent = 'نوع الجلسة';
         if (priceLabel) priceLabel.textContent = 'قيمة الجلسة (ج.م)';
         if (ageWrap) ageWrap.style.display = 'none';
+        if (phoneWrap) phoneWrap.style.display = 'none';
+        if (addrWrap) addrWrap.style.display = 'none';
+        if (phoneInput) phoneInput.required = false;
         typeSel.innerHTML = `<option value="جلسة علاج طبيعي">فردية</option><option value="متابعة باقة">باكدج</option>`;
     }
 
@@ -430,7 +464,18 @@ function editSecSession(id) {
     document.getElementById('entryDate').value = s.date || getTodayISO();
     document.getElementById('entryTime').value = s.time || '';
     document.getElementById('entryPrice').value = Number(s.paid ?? s.price) || 0;
-    document.getElementById('entryPaymentMethod').value = (s.paymentMethod === 'فيزا' ? 'نقدي' : (s.paymentMethod || 'نقدي'));
+    document.getElementById('entryPaymentMethod').value = s.paymentMethod || 'نقدي';
+    const statusEl = document.getElementById('entryStatus');
+    if (statusEl) statusEl.value = s.status || 'مكتملة';
+    updateEntryConflictWarning();
+
+    const seqWrap = document.getElementById('entrySessionSeqWrap');
+    const seqInput = document.getElementById('entrySessionSeq');
+    if (seqWrap) seqWrap.style.display = category === 'session' ? '' : 'none';
+    if (seqInput) {
+        const savedSeq = extractSessionSeqFromNotes(s.clinicalNotes);
+        seqInput.value = savedSeq > 0 ? savedSeq : '';
+    }
 
     const parsed = parsePostAction(s.clinicalNotes);
     document.getElementById('entryPostAction').value = parsed.action;
@@ -483,13 +528,15 @@ function renderConsults() {
                 <td>
                     <strong>${formatCurrency(s.paid)}</strong>
                     <div style="font-size:11.5px;color:#64748b;">${escapeHtml(s.paymentMethod || 'نقدي')}</div>
+                    <span class="badge ${s.status === 'ملغاة' ? 'badge-danger' : s.status === 'مجدولة' ? 'badge-warning' : 'badge-success'}" style="margin-top:3px;">${escapeHtml(s.status || 'مكتملة')}</span>
                 </td>
                 <td>${postHtml}</td>
                 <td>
                     <div class="actions-cell">
                         <a href="${wa}" target="_blank" rel="noopener" class="btn-whatsapp btn-sm" title="تذكير واتساب">💬 واتساب</a>
-                        <button type="button" class="btn-outline btn-sm" onclick="editSecSession('${escapeHtml(s.id)}')">تعديل</button>
-                        <button type="button" class="btn-danger btn-sm" onclick="deleteSecSession('${escapeHtml(s.id)}')">حذف</button>
+                        <button type="button" class="btn-outline btn-sm" onclick="printSessionReceipt('${escapeHtml(s.id)}')" title="طباعة إيصال">🖨 إيصال</button>
+                        ${canSecWrite() ? `<button type="button" class="btn-outline btn-sm" onclick="editSecSession('${escapeHtml(s.id)}')">تعديل</button>
+                        <button type="button" class="btn-danger btn-sm" onclick="deleteSecSession('${escapeHtml(s.id)}')">حذف</button>` : ''}
                     </div>
                 </td>
             </tr>
@@ -498,46 +545,84 @@ function renderConsults() {
 }
 
 // ---------- 2) جدول الجلسات ----------
+const SESSION_SEQ_PREFIX = '[رقم الجلسة]:';
+
+function extractSessionSeqFromNotes(notes) {
+    const m = String(notes || '').match(/\[رقم الجلسة\]:\s*(\d+)/);
+    return m ? Number(m[1]) : 0;
+}
+
+function getPatientSessionNumberInfo(session, allPhysioSessions, allPackages) {
+    const keyPhone = String(session.phone || '').trim();
+    const keyName = String(session.patientName || '').trim().toLowerCase();
+    const matchesPatient = (x) =>
+        (keyPhone && String(x.phone || '').trim() === keyPhone) ||
+        (keyName && String(x.patientName || '').trim().toLowerCase() === keyName);
+
+    const chronological = allPhysioSessions
+        .filter(matchesPatient)
+        .sort((a, b) =>
+            String(a.date || '').localeCompare(String(b.date || '')) ||
+            String(a.time || '').localeCompare(String(b.time || '')) ||
+            String(a.id || '').localeCompare(String(b.id || ''))
+        );
+    const idx = chronological.findIndex(x => x.id === session.id);
+    const autoSeq = idx >= 0 ? idx + 1 : 1;
+    const manualSeq = extractSessionSeqFromNotes(session.clinicalNotes);
+    const seqNum = manualSeq > 0 ? manualSeq : autoSeq;
+
+    const pkg = allPackages.find(p => matchesPatient(p) && (Number(p.totalSessions) || 0) > 0);
+    if (pkg) {
+        const total = Number(pkg.totalSessions) || 1;
+        return {
+            label: `الجلسة ${seqNum} من ${total}`,
+            sub: `باكدج (${escapeHtml(pkg.packageName || 'علاج طبيعي')})${manualSeq > 0 ? ' · يدوي' : ''}`,
+            cls: 'badge-readonly'
+        };
+    }
+    return {
+        label: `الجلسة رقم ${seqNum}`,
+        sub: `${session.type === 'متابعة باقة' ? 'باكدج' : 'فردية'}${manualSeq > 0 ? ' · يدوي' : ''}`,
+        cls: session.type === 'متابعة باقة' ? 'badge-readonly' : 'badge-consult'
+    };
+}
+
 function renderSessions() {
     const tbody = document.getElementById('sessionsBody');
     if (!tbody) return;
     const branch = getActiveBranch();
     const dateVal = document.getElementById('sessionDateFilter')?.value || '';
-    const list = KayanStore.getSessions().filter(s =>
+    const allBranchPhysio = KayanStore.getSessions().filter(s =>
         s.branch === branch &&
-        (s.type === 'جلسة علاج طبيعي' || s.type === 'متابعة باقة') &&
-        (!dateVal || s.date === dateVal)
+        (s.type === 'جلسة علاج طبيعي' || s.type === 'متابعة باقة')
     );
+    const allBranchPackages = KayanStore.getPackages().filter(p => p.branch === branch);
+    const list = allBranchPhysio.filter(s => !dateVal || s.date === dateVal);
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">لا توجد جلسات علاج طبيعي في هذا اليوم.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="empty-state">لا توجد جلسات علاج طبيعي في هذا اليوم.</td></tr>`;
         return;
     }
     tbody.innerHTML = list.map(s => {
-        const p = getPatientForSession(s);
-        const addr = (p && p.address) ? `<div style="font-size:11.5px;color:#475569;margin-top:2px;">📍 ${escapeHtml(p.address)}</div>` : '';
-        const sessionLabel = s.type === 'متابعة باقة' ? 'باكدج' : 'فردية';
-        const badgeCls = s.type === 'متابعة باقة' ? 'badge-readonly' : 'badge-consult';
-        const wa = buildWhatsAppLink(s.phone, s.patientName, sessionLabel, formatDateAr(s.date), s.time, s.branch);
+        const info = getPatientSessionNumberInfo(s, allBranchPhysio, allBranchPackages);
+        const wa = buildWhatsAppLink(s.phone, s.patientName, info.label, formatDateAr(s.date), s.time, s.branch);
         return `
             <tr>
-                <td><span class="badge badge-code">${escapeHtml(s.patientCode || (p && p.code) || '-')}</span></td>
+                <td><strong>${escapeHtml(s.patientName)}</strong></td>
                 <td>
-                    <strong>${escapeHtml(s.patientName)}</strong>
-                    <div style="font-size:11.5px;color:#64748b;direction:ltr;text-align:right;">${escapeHtml(s.phone)}</div>
-                    ${addr}
+                    <span class="badge ${info.cls}">${escapeHtml(info.label)}</span>
+                    <div style="font-size:11px;color:#64748b;margin-top:2px;">${info.sub}</div>
                 </td>
-                <td>${escapeHtml(s.doctor || '-')}</td>
-                <td><span class="badge ${badgeCls}">${sessionLabel}</span></td>
-                <td>${escapeHtml(s.time || '-')}</td>
                 <td>
                     <strong>${formatCurrency(s.paid)}</strong>
-                    <div style="font-size:11.5px;color:#64748b;">${escapeHtml(s.paymentMethod || 'نقدي')}</div>
+                    <div style="font-size:11px;color:#64748b;">${escapeHtml(s.paymentMethod || 'نقدي')}</div>
+                    <span class="badge ${s.status === 'ملغاة' ? 'badge-danger' : s.status === 'مجدولة' ? 'badge-warning' : 'badge-success'}" style="margin-top:3px;">${escapeHtml(s.status || 'مكتملة')}</span>
                 </td>
                 <td>
                     <div class="actions-cell">
                         <a href="${wa}" target="_blank" rel="noopener" class="btn-whatsapp btn-sm" title="تذكير واتساب">💬 واتساب</a>
-                        <button type="button" class="btn-outline btn-sm" onclick="editSecSession('${escapeHtml(s.id)}')">تعديل</button>
-                        <button type="button" class="btn-danger btn-sm" onclick="deleteSecSession('${escapeHtml(s.id)}')">حذف</button>
+                        <button type="button" class="btn-outline btn-sm" onclick="printSessionReceipt('${escapeHtml(s.id)}')" title="طباعة إيصال">🖨 إيصال</button>
+                        ${canSecWrite() ? `<button type="button" class="btn-outline btn-sm" onclick="editSecSession('${escapeHtml(s.id)}')">تعديل</button>
+                        <button type="button" class="btn-danger btn-sm" onclick="deleteSecSession('${escapeHtml(s.id)}')">حذف</button>` : ''}
                     </div>
                 </td>
             </tr>
@@ -550,9 +635,38 @@ function renderPackages() {
     const tbody = document.getElementById('packagesBody');
     if (!tbody) return;
     const branch = getActiveBranch();
-    const list = KayanStore.getPackages().filter(p => p.branch === branch);
+    const filter = document.getElementById('pkgFilterSelect')?.value || 'all';
+    const allBranch = KayanStore.getPackages().filter(p => p.branch === branch);
+
+    // ملخص المتبقي
+    const sumEl = document.getElementById('pkgBalanceSummary');
+    if (sumEl) {
+        const unpaidPkgs = allBranch.filter(p => (Number(p.totalPrice) || 0) > (Number(p.paid) || 0));
+        const totalRemaining = unpaidPkgs.reduce((acc, p) => acc + Math.max(0, (Number(p.totalPrice) || 0) - (Number(p.paid) || 0)), 0);
+        const expiringCount = allBranch.filter(p => {
+            const remS = Math.max(0, (Number(p.totalSessions) || 0) - (Number(p.usedSessions) || 0));
+            return remS > 0 && remS <= 2;
+        }).length;
+        sumEl.innerHTML = `
+            <span class="badge badge-danger" style="padding:6px 12px;font-size:12.5px;">إجمالي المتبقي على الباكدجات: ${formatCurrency(totalRemaining)} (${unpaidPkgs.length} مريض)</span>
+            <span class="badge badge-warning" style="padding:6px 12px;font-size:12.5px;">باكدجات قربت تخلص (≤ 2 جلسة): ${expiringCount}</span>
+        `;
+    }
+
+    let list = allBranch;
+    if (filter === 'unpaid') {
+        list = allBranch.filter(p => (Number(p.totalPrice) || 0) > (Number(p.paid) || 0));
+    } else if (filter === 'paid') {
+        list = allBranch.filter(p => (Number(p.totalPrice) || 0) > 0 && (Number(p.paid) || 0) >= (Number(p.totalPrice) || 0));
+    } else if (filter === 'expiring') {
+        list = allBranch.filter(p => {
+            const remS = Math.max(0, (Number(p.totalSessions) || 0) - (Number(p.usedSessions) || 0));
+            return remS > 0 && remS <= 2;
+        });
+    }
+
     if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">لا توجد باكدجات مسجلة لهذا الفرع.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">لا توجد باكدجات مطابقة في هذا الفرع.</td></tr>`;
         return;
     }
     tbody.innerHTML = list.map((p, i) => {
@@ -560,27 +674,50 @@ function renderPackages() {
         const remSessions = Math.max(0, (Number(p.totalSessions) || 0) - (Number(p.usedSessions) || 0));
         const pkgCode = p.code || `PKG-${String(i + 1).padStart(4, '0')}`;
         const payStatus = getPackagePaymentStatus(p.totalPrice, p.paid);
+        const wa = remMoney > 0
+            ? buildPaymentReminderLink(p.phone, p.patientName, p.packageName, remMoney, p.branch)
+            : buildWhatsAppLink(p.phone, p.patientName, p.packageName || 'باكدج جلسات', formatDateAr(p.date), '', p.branch);
         return `
             <tr>
                 <td><span class="badge badge-code">${escapeHtml(pkgCode)}</span></td>
                 <td><strong>${escapeHtml(p.patientName)}</strong><div style="font-size:11.5px;color:#64748b;direction:ltr;text-align:right;">${escapeHtml(p.phone)}</div></td>
                 <td>${escapeHtml(p.packageName)}</td>
                 <td>${escapeHtml(p.doctor || '-')}</td>
-                <td><strong>${p.usedSessions} / ${p.totalSessions}</strong><div style="font-size:11.5px;color:#0f766e;">متبقي: ${remSessions} جلسة</div></td>
+                <td><strong>${p.usedSessions} / ${p.totalSessions}</strong><div style="font-size:11.5px;color:${remSessions <= 2 ? '#dc2626' : '#0f766e'};font-weight:700;">متبقي: ${remSessions} جلسة</div></td>
                 <td>${formatCurrency(p.totalPrice)}</td>
                 <td><strong>${formatCurrency(p.paid)}</strong><div style="font-size:11.5px;color:#64748b;">${escapeHtml(p.paymentMethod || 'نقدي')}</div></td>
                 <td><span class="badge ${payStatus.cls}">${payStatus.label}</span><div style="font-size:11.5px;color:#475569;margin-top:2px;">المتبقي: ${formatCurrency(remMoney)}</div></td>
                 <td>
                     <div class="actions-cell">
-                        <a href="${buildWhatsAppLink(p.phone, p.patientName, p.packageName || 'باكدج جلسات', formatDateAr(p.date), '', p.branch)}" target="_blank" rel="noopener" class="btn-whatsapp btn-sm" title="تذكير واتساب">💬 واتساب</a>
-                        <button type="button" class="btn-gold btn-sm" onclick="usePackageSession('${escapeHtml(p.id)}')">+ جلسة</button>
+                        <a href="${wa}" target="_blank" rel="noopener" class="btn-whatsapp btn-sm" title="${remMoney > 0 ? 'تذكير بالمتبقي واتساب' : 'تذكير واتساب'}">${remMoney > 0 ? '💬 تذكير سداد' : '💬 واتساب'}</a>
+                        <button type="button" class="btn-outline btn-sm" onclick="printPackageReceipt('${escapeHtml(p.id)}')" title="طباعة إيصال">🖨</button>
+                        ${canSecWrite() && remMoney > 0 ? `<button type="button" class="btn-primary btn-sm" style="background:#198754;" onclick="openCollectPaymentModal('${escapeHtml(p.id)}')">+ دفعة</button>` : ''}
+                        ${canSecWrite() ? `<button type="button" class="btn-gold btn-sm" onclick="usePackageSession('${escapeHtml(p.id)}')">+ جلسة</button>
                         <button type="button" class="btn-outline btn-sm" onclick="editPackage('${escapeHtml(p.id)}')">تعديل</button>
-                        <button type="button" class="btn-danger btn-sm" onclick="deletePackage('${escapeHtml(p.id)}')">حذف</button>
+                        <button type="button" class="btn-danger btn-sm" onclick="deletePackage('${escapeHtml(p.id)}')">حذف</button>` : ''}
                     </div>
                 </td>
             </tr>
         `;
     }).join('');
+}
+
+function openCollectPaymentModal(pkgId) {
+    if (!canSecWrite()) return;
+    const p = KayanStore.getPackages().find(x => x.id === pkgId);
+    if (!p) return;
+    const remMoney = Math.max(0, (Number(p.totalPrice) || 0) - (Number(p.paid) || 0));
+    document.getElementById('collectPkgId').value = p.id;
+    document.getElementById('collectPkgInfo').innerHTML = `
+        <div><strong>المريض:</strong> ${escapeHtml(p.patientName)} (${escapeHtml(p.code || '-')})</div>
+        <div><strong>الباكدج:</strong> ${escapeHtml(p.packageName)}</div>
+        <div style="margin-top:6px;"><strong>الإجمالي:</strong> ${formatCurrency(p.totalPrice)} · <strong>المدفوع:</strong> ${formatCurrency(p.paid)} · <strong style="color:#dc2626;">المتبقي: ${formatCurrency(remMoney)}</strong></div>
+    `;
+    const amtInput = document.getElementById('collectAmount');
+    amtInput.value = remMoney;
+    amtInput.max = remMoney;
+    document.getElementById('collectMethod').value = p.paymentMethod || 'نقدي';
+    document.getElementById('collectPaymentModal').classList.add('open');
 }
 
 function updatePackageCalculations(changedField = 'unit') {
@@ -597,9 +734,11 @@ function updatePackageCalculations(changedField = 'unit') {
 
     const total = Math.max(0, Number(totalEl?.value) || 0);
     const paid = Math.max(0, Number(paidEl?.value) || 0);
-    const rem = Math.max(0, total - paid);
+    const used = Math.min(sessCount, Math.max(0, Number(document.getElementById('pkgUsedSessions')?.value) || 0));
+    const remMoney = Math.max(0, total - paid);
+    const remSessions = Math.max(0, sessCount - used);
     if (summaryEl) {
-        summaryEl.textContent = `إجمالي الباكدج: ${formatCurrency(total)} · المدفوع: ${formatCurrency(paid)} · المتبقي: ${formatCurrency(rem)}`;
+        summaryEl.textContent = `إجمالي الباكدج: ${formatCurrency(total)} · المدفوع: ${formatCurrency(paid)} · المتبقي فلوس: ${formatCurrency(remMoney)} | الجلسات السابقة: ${used} · المتبقي جلسات: ${remSessions} من ${sessCount}`;
     }
 }
 
@@ -622,7 +761,7 @@ function editPackage(id) {
     document.getElementById('pkgUsedSessions').value = Number(p.usedSessions) || 0;
     document.getElementById('pkgTotalPrice').value = totalPrice;
     document.getElementById('pkgPaid').value = Number(p.paid) || 0;
-    document.getElementById('pkgPaymentMethod').value = (p.paymentMethod === 'فيزا' ? 'نقدي' : (p.paymentMethod || 'نقدي'));
+    document.getElementById('pkgPaymentMethod').value = p.paymentMethod || 'نقدي';
     document.getElementById('pkgDate').value = p.date || getTodayISO();
     updatePackageCalculations('total');
     document.getElementById('packageModal').classList.add('open');
@@ -664,8 +803,9 @@ function renderNutrition() {
                 <td>
                     <div class="actions-cell">
                         <a href="${wa}" target="_blank" rel="noopener" class="btn-whatsapp btn-sm" title="تذكير واتساب">💬 واتساب</a>
-                        <button type="button" class="btn-outline btn-sm" onclick="editSecSession('${escapeHtml(s.id)}')">تعديل</button>
-                        <button type="button" class="btn-danger btn-sm" onclick="deleteSecSession('${escapeHtml(s.id)}')">حذف</button>
+                        <button type="button" class="btn-outline btn-sm" onclick="printSessionReceipt('${escapeHtml(s.id)}')" title="طباعة إيصال">🖨 إيصال</button>
+                        ${canSecWrite() ? `<button type="button" class="btn-outline btn-sm" onclick="editSecSession('${escapeHtml(s.id)}')">تعديل</button>
+                        <button type="button" class="btn-danger btn-sm" onclick="deleteSecSession('${escapeHtml(s.id)}')">حذف</button>` : ''}
                     </div>
                 </td>
             </tr>
@@ -720,6 +860,7 @@ function editExpense(id) {
 
 // ---------- 6) تقفيلة اليوم + إحصائيات الأطباء ----------
 let lastExpectedCash = 0;
+let lastClosingSnapshot = null;
 
 function updateCashDiffDisplay() {
     const input = document.getElementById('actualCashInput');
@@ -772,14 +913,23 @@ function renderClosing() {
     const gross = consultRev + sessionRev + nutritionRev + pkgRev;
     const net = gross - expTotal;
 
-    // توزيع الإيراد: نقدي، فودافون كاش، إنستاباي
-    const payMap = { 'نقدي': 0, 'فودافون كاش': 0, 'إنستاباي': 0 };
+    // توزيع الإيراد: نقدي، فودافون كاش، إنستاباي، فيزا
+    const payMap = { 'نقدي': 0, 'فودافون كاش': 0, 'إنستاباي': 0, 'فيزا': 0 };
     [...daySessions, ...dayPackages].forEach(item => {
         const rawMethod = item.paymentMethod || 'نقدي';
         const method = payMap[rawMethod] !== undefined ? rawMethod : 'نقدي';
         payMap[method] += Number(item.paid) || 0;
     });
     lastExpectedCash = payMap['نقدي'] - expTotal;
+    lastClosingSnapshot = {
+        branch,
+        date: dateVal,
+        gross,
+        expTotal,
+        net,
+        expectedCash: lastExpectedCash,
+        payMap: { ...payMap }
+    };
 
     const payBox = document.getElementById('closingPaymentBreakdown');
     if (payBox) {
@@ -858,6 +1008,169 @@ function renderClosing() {
     }
 
     updateCashDiffDisplay();
+    renderClosingsArchive();
+}
+
+function renderClosingsArchive() {
+    const tbody = document.getElementById('closingsArchiveBody');
+    if (!tbody) return;
+    const branch = getActiveBranch();
+    const list = KayanStore.getClosings().filter(c => c.branch === branch);
+    if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">لم يتم حفظ تقفيلات سابقة لهذا الفرع بعد.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = list.map(c => {
+        const diff = Number(c.diff) || 0;
+        const diffBadge = diff === 0 ? 'badge-success' : diff > 0 ? 'badge-branch' : 'badge-danger';
+        const diffLabel = diff === 0 ? 'مطابق' : diff > 0 ? `+${formatCurrency(diff)}` : formatCurrency(diff);
+        return `
+            <tr>
+                <td><strong>${formatDateAr(c.date)}</strong></td>
+                <td>${formatCurrency(c.gross)}</td>
+                <td style="color:#dc2626;">${formatCurrency(c.expTotal)}</td>
+                <td><strong>${formatCurrency(c.net)}</strong></td>
+                <td>${formatCurrency(c.actualCash)}</td>
+                <td><span class="badge ${diffBadge}">${diffLabel}</span></td>
+                <td>${escapeHtml(c.closedBy || '-')}<div style="font-size:11px;color:#64748b;">${escapeHtml(c.closedAt || '')}</div></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function saveCurrentClosingToArchive() {
+    if (!canSecWrite() || !lastClosingSnapshot) return;
+    const actualVal = document.getElementById('actualCashInput')?.value;
+    const actualCash = actualVal === '' ? lastClosingSnapshot.expectedCash : (Number(actualVal) || 0);
+    const diff = actualCash - lastClosingSnapshot.expectedCash;
+    const now = new Date();
+    const record = {
+        id: 'cls-' + Date.now(),
+        ...lastClosingSnapshot,
+        actualCash,
+        diff,
+        closedBy: secUser?.name || secUser?.email || 'السكرتارية',
+        closedAt: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+    };
+    const all = KayanStore.getClosings();
+    const existingIdx = all.findIndex(x => x.branch === record.branch && x.date === record.date);
+    if (existingIdx >= 0) {
+        all[existingIdx] = record;
+    } else {
+        all.unshift(record);
+    }
+    KayanStore.saveClosings(all);
+    showToast('تم حفظ تقفيلة اليوم في الأرشيف بنجاح');
+    renderClosingsArchive();
+}
+
+// ---------- طباعة إيصال مريض ----------
+function openReceiptPrintWindow(title, rows, totalPaid, footerNote = '') {
+    const win = window.open('', '_blank', 'width=420,height=620');
+    if (!win) {
+        showToast('اسمح بفتح النوافذ المنبثقة لطباعة الإيصال', 'error');
+        return;
+    }
+    const branch = getActiveBranch();
+    const branchPhone = KAYAN_BRANCH_PHONES[branch] || '';
+    const branchAddress = KAYAN_BRANCH_ADDRESSES[branch] || '';
+    const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title>
+    <style>
+      body{font-family:system-ui,Tahoma,sans-serif;direction:rtl;margin:0;padding:18px;color:#0f1f38;background:#fff;}
+      .box{max-width:340px;margin:0 auto;border:1px dashed #94a3b8;padding:16px;border-radius:10px;}
+      h2{margin:0 0 4px;text-align:center;font-size:18px;}
+      .sub{text-align:center;font-size:11.5px;color:#475569;margin-bottom:12px;}
+      .row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #eef2f6;font-size:13px;gap:8px;}
+      .total{margin-top:10px;padding:8px;background:#f1f5f9;border-radius:8px;display:flex;justify-content:space-between;font-weight:800;font-size:15px;}
+      .foot{text-align:center;font-size:11px;color:#64748b;margin-top:14px;line-height:1.6;}
+      @media print{button{display:none!important;}}
+    </style></head><body><div class="box">
+      <h2>عيادات كيان التخصصية</h2>
+      <div class="sub">فرع ${escapeHtml(branch)}<br>${escapeHtml(branchAddress)}</div>
+      <div style="text-align:center;font-weight:800;margin-bottom:8px;padding:4px;background:#0f1f38;color:#fff;border-radius:6px;font-size:13px;">${escapeHtml(title)}</div>
+      ${rows.map(([k, v]) => `<div class="row"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`).join('')}
+      <div class="total"><span>المدفوع</span><span>${escapeHtml(formatCurrency(totalPaid))}</span></div>
+      ${footerNote ? `<div style="margin-top:8px;font-size:12px;text-align:center;color:#0f766e;font-weight:700;">${escapeHtml(footerNote)}</div>` : ''}
+      <div class="foot">☎️ سكرتارية الفرع: ${escapeHtml(branchPhone)}<br>📞 خدمة العملاء: ${escapeHtml(KAYAN_CRM_PHONES)}<br>نتمنى لحضرتك دوام الصحة والعافية</div>
+      <button onclick="window.print()" style="width:100%;margin-top:14px;padding:9px;background:#0f1f38;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">🖨 طباعة الإيصال</button>
+    </div></body></html>`;
+    win.document.write(html);
+    win.document.close();
+}
+
+function printSessionReceipt(sessionId) {
+    const s = KayanStore.getSessions().find(x => x.id === sessionId);
+    if (!s) return;
+    openReceiptPrintWindow(
+        `إيصال ${s.type || 'خدمة طبية'}`,
+        [
+            ['الكود', s.patientCode || '-'],
+            ['اسم المريض', s.patientName || '-'],
+            ['الطبيب', s.doctor || '-'],
+            ['التاريخ', `${formatDateAr(s.date)} ${s.time || ''}`],
+            ['طريقة الدفع', s.paymentMethod || 'نقدي'],
+            ['الحالة', s.status || 'مكتملة']
+        ],
+        s.paid
+    );
+}
+
+function printPackageReceipt(pkgId) {
+    const p = KayanStore.getPackages().find(x => x.id === pkgId);
+    if (!p) return;
+    const remMoney = Math.max(0, (Number(p.totalPrice) || 0) - (Number(p.paid) || 0));
+    const remSess = Math.max(0, (Number(p.totalSessions) || 0) - (Number(p.usedSessions) || 0));
+    openReceiptPrintWindow(
+        `إيصال باكدج جلسات`,
+        [
+            ['كود الباكدج', p.code || '-'],
+            ['اسم المريض', p.patientName || '-'],
+            ['اسم الباكدج', p.packageName || '-'],
+            ['الأخصائي', p.doctor || '-'],
+            ['الجلسات', `${p.usedSessions} / ${p.totalSessions} (متبقي ${remSess})`],
+            ['الإجمالي', formatCurrency(p.totalPrice)],
+            ['طريقة الدفع', p.paymentMethod || 'نقدي'],
+            ['التاريخ', formatDateAr(p.date)]
+        ],
+        p.paid,
+        remMoney > 0 ? `المتبقي من قيمة الباكدج: ${formatCurrency(remMoney)}` : 'الباكدج مسدد بالكامل ✓'
+    );
+}
+
+// ---------- تنبيه تضارب المواعيد ----------
+function renderConflictBox(elId, conflicts) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (!conflicts || conflicts.length === 0) {
+        el.style.display = 'none';
+        el.innerHTML = '';
+        return;
+    }
+    el.style.display = '';
+    el.innerHTML = `<div class="readonly-banner" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;">
+        <span>⚠️</span>
+        <div><strong>تنبيه تضارب مواعيد لنفس الطبيب:</strong><br>${conflicts.map(c => `• ${escapeHtml(c)}`).join('<br>')}</div>
+    </div>`;
+}
+
+function updateEntryConflictWarning() {
+    const doctor = document.getElementById('entryDoctor')?.value || '';
+    const date = document.getElementById('entryDate')?.value || '';
+    const time = document.getElementById('entryTime')?.value || '';
+    const editId = document.getElementById('entryEditId')?.value || '';
+    const conflicts = checkDoctorTimeConflicts({ doctor, branch: getActiveBranch(), date, time, excludeId: editId, source: 'session' });
+    renderConflictBox('entryConflictWarning', conflicts);
+    return conflicts;
+}
+
+function updateFixConflictWarning() {
+    const doctor = document.getElementById('fixDoctor')?.value || '';
+    const time = document.getElementById('fixTime')?.value || '';
+    const days = getSelectedFixedDays().join(' - ');
+    const editId = document.getElementById('fixEditId')?.value || '';
+    const conflicts = checkDoctorTimeConflicts({ doctor, branch: getActiveBranch(), days, time, excludeId: editId, source: 'fixed' });
+    renderConflictBox('fixConflictWarning', conflicts);
+    return conflicts;
 }
 
 // ---------- 7) المواعيد الثابتة (اختيار عدة أيام) ----------
@@ -989,7 +1302,9 @@ function renderSecCrmBookings() {
                     <div class="actions-cell">
                         ${canConfirm ? `
                             <button type="button" class="btn-primary btn-sm" style="background:#198754;" onclick="confirmCrmAttendance('${escapeHtml(item.id)}','حضر')">حضر ✓</button>
+                            <button type="button" class="btn-gold btn-sm" onclick="confirmCrmAttendance('${escapeHtml(item.id)}','مؤجل')">مؤجل</button>
                             <button type="button" class="btn-danger btn-sm" onclick="confirmCrmAttendance('${escapeHtml(item.id)}','لم يحضر')">لم يحضر</button>
+                            <button type="button" class="btn-outline btn-sm" onclick="convertCrmToConsult('${escapeHtml(item.id)}')" title="تحويل لكشف">🩺 كشف</button>
                         ` : ''}
                         <a href="${wa}" target="_blank" rel="noopener" class="btn-whatsapp btn-sm" title="تذكير واتساب">💬</a>
                     </div>
@@ -1006,8 +1321,126 @@ function confirmCrmAttendance(id, status) {
     if (idx >= 0) {
         all[idx].attended = status;
         KayanStore.saveCRM(all);
-        showToast(status === 'حضر' ? 'تم تأكيد حضور المريض ✅' : 'تم تسجيل عدم حضور المريض');
+        const msg = status === 'حضر' ? 'تم تأكيد حضور المريض ✅' : status === 'مؤجل' ? 'تم تسجيل الحجز كمؤجل' : 'تم تسجيل عدم حضور المريض';
+        showToast(msg);
         renderSecCrmBookings();
+        if (status === 'حضر' && confirm('هل تريد تحويل بيانات المريض الآن إلى شاشة تسجيل كشف جديد؟')) {
+            convertCrmToConsult(id);
+        }
+    }
+}
+
+function convertCrmToConsult(id) {
+    if (!canSecWrite()) return;
+    const item = KayanStore.getCRM().find(x => x.id === id && x.branch === getActiveBranch());
+    if (!item) return;
+    document.querySelector('[data-tab="tabConsults"]')?.click();
+    openEntryModal('consult');
+    document.getElementById('entryPatientName').value = item.name || '';
+    document.getElementById('entryPhone').value = item.phone || '';
+    document.getElementById('entryAddress').value = item.address || '';
+    if (item.age) document.getElementById('entryAge').value = item.age;
+    if (item.date) document.getElementById('entryDate').value = item.date;
+    if (item.time) document.getElementById('entryTime').value = item.time;
+    if (item.doctor) populateSecDoctorSelect('entryDoctor', getActiveBranch(), 'consult', item.doctor);
+    const existing = findPatientByQuery(item.phone);
+    updateEntryCodePreview(existing);
+    updateEntryConflictWarning();
+}
+
+// ---------- قائمة المتابعة الذكية (Smart Follow-ups) ----------
+function renderSmartFollowups() {
+    const kpiGrid = document.getElementById('followupsKpiGrid');
+    const pkgBody = document.getElementById('fuExpiringPkgsBody');
+    const crmBody = document.getElementById('fuTomorrowCrmBody');
+    const absBody = document.getElementById('fuAbsentPatientsBody');
+    if (!kpiGrid || !pkgBody || !crmBody || !absBody) return;
+
+    const branch = getActiveBranch();
+    const today = getTodayISO();
+    const tomorrow = getTomorrowISO();
+
+    // 1) باكدجات قربت تخلص (متبقي جلستين أو أقل)
+    const expiringPkgs = KayanStore.getPackages().filter(p => {
+        if (p.branch !== branch) return false;
+        const rem = Math.max(0, (Number(p.totalSessions) || 0) - (Number(p.usedSessions) || 0));
+        return rem > 0 && rem <= 2;
+    });
+
+    // 2) حجوزات بكرة في خدمة العملاء
+    const tomorrowCrm = KayanStore.getCRM().filter(c => c.branch === branch && c.date === tomorrow && c.attended !== 'لم يحضر');
+
+    // 3) مرضى غائبون منذ أكثر من أسبوع (7 أيام)
+    const allPatients = KayanStore.getPatients().filter(p => p.branch === branch);
+    const allSessions = KayanStore.getSessions().filter(s => s.branch === branch && s.status !== 'ملغاة');
+    const todayDate = new Date(today + 'T00:00:00');
+    const absentPatients = allPatients.map(p => {
+        const pSess = allSessions.filter(s =>
+            (s.patientId && s.patientId === p.id) ||
+            (p.code && s.patientCode === p.code) ||
+            (p.phone && s.phone === p.phone)
+        ).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        const lastDate = pSess[0]?.date || p.createdAt || '';
+        if (!lastDate) return null;
+        const d = new Date(lastDate + 'T00:00:00');
+        const diffDays = Math.floor((todayDate - d) / (1000 * 60 * 60 * 24));
+        if (diffDays >= 7) {
+            return { ...p, lastDate, diffDays };
+        }
+        return null;
+    }).filter(Boolean).sort((a, b) => b.diffDays - a.diffDays);
+
+    kpiGrid.innerHTML = `
+        <div class="kpi-card gold"><div><div class="kpi-label">باكدجات قربت تخلص</div><div class="kpi-value">${expiringPkgs.length}</div><div class="kpi-sub">متبقي جلستين أو أقل</div></div><div class="kpi-icon">📦</div></div>
+        <div class="kpi-card"><div><div class="kpi-label">حجوزات بكرة (${formatDateAr(tomorrow)})</div><div class="kpi-value">${tomorrowCrm.length}</div><div class="kpi-sub">جاهزة لتأكيد واتساب</div></div><div class="kpi-icon">📅</div></div>
+        <div class="kpi-card danger"><div><div class="kpi-label">مرضى غائبون +7 أيام</div><div class="kpi-value">${absentPatients.length}</div><div class="kpi-sub">تحتاج متابعة واطمئنان</div></div><div class="kpi-icon">⏰</div></div>
+    `;
+
+    if (expiringPkgs.length === 0) {
+        pkgBody.innerHTML = `<tr><td colspan="6" class="empty-state">لا توجد باكدجات قربت تنتهي في هذا الفرع.</td></tr>`;
+    } else {
+        pkgBody.innerHTML = expiringPkgs.map(p => {
+            const rem = Math.max(0, (Number(p.totalSessions) || 0) - (Number(p.usedSessions) || 0));
+            const wa = buildRenewalReminderLink(p.phone, p.patientName, p.packageName, rem, p.branch);
+            return `<tr>
+                <td><span class="badge badge-code">${escapeHtml(p.code || '-')}</span></td>
+                <td><strong>${escapeHtml(p.patientName)}</strong><div style="font-size:11px;color:#64748b;direction:ltr;text-align:right;">${escapeHtml(p.phone)}</div></td>
+                <td>${escapeHtml(p.packageName)}</td>
+                <td>${p.usedSessions} / ${p.totalSessions}</td>
+                <td><span class="badge badge-danger">متبقي ${rem} جلسة</span></td>
+                <td><a href="${wa}" target="_blank" rel="noopener" class="btn-whatsapp btn-sm">💬 تذكير تجديد</a></td>
+            </tr>`;
+        }).join('');
+    }
+
+    if (tomorrowCrm.length === 0) {
+        crmBody.innerHTML = `<tr><td colspan="5" class="empty-state">لا توجد حجوزات خدمة عملاء لغدٍ (${formatDateAr(tomorrow)}).</td></tr>`;
+    } else {
+        crmBody.innerHTML = tomorrowCrm.map(c => {
+            const wa = buildWhatsAppLink(c.phone, c.name, `كشف مع ${c.doctor || 'الطبيب'}`, `${getArabicDayName(c.date)} ${formatDateAr(c.date)}`, c.time, c.branch);
+            return `<tr>
+                <td><strong>${escapeHtml(c.name)}</strong><div style="font-size:11px;color:#64748b;direction:ltr;text-align:right;">${escapeHtml(c.phone)}</div></td>
+                <td>${escapeHtml(c.doctor || '-')}</td>
+                <td>${formatDateAr(c.date)} ${escapeHtml(c.time || '')}</td>
+                <td><span class="badge badge-warning">${escapeHtml(c.attended || 'لم يحضر بعد')}</span></td>
+                <td><a href="${wa}" target="_blank" rel="noopener" class="btn-whatsapp btn-sm">💬 تأكيد الموعد</a></td>
+            </tr>`;
+        }).join('');
+    }
+
+    if (absentPatients.length === 0) {
+        absBody.innerHTML = `<tr><td colspan="5" class="empty-state">لا يوجد مرضى غائبون منذ أكثر من أسبوع.</td></tr>`;
+    } else {
+        absBody.innerHTML = absentPatients.slice(0, 50).map(p => {
+            const wa = buildAbsentFollowupLink(p.phone, p.name, p.lastDate, p.branch);
+            return `<tr>
+                <td><span class="badge badge-code">${escapeHtml(p.code || '-')}</span></td>
+                <td><strong>${escapeHtml(p.name)}</strong><div style="font-size:11px;color:#64748b;direction:ltr;text-align:right;">${escapeHtml(p.phone)}</div></td>
+                <td>${formatDateAr(p.lastDate)}</td>
+                <td><span class="badge badge-danger">منذ ${p.diffDays} يوم</span></td>
+                <td><a href="${wa}" target="_blank" rel="noopener" class="btn-whatsapp btn-sm">💬 اطمئنان واتساب</a></td>
+            </tr>`;
+        }).join('');
     }
 }
 
@@ -1229,6 +1662,7 @@ function refreshAllSec() {
     renderClosing();
     renderFixed();
     renderSecCrmBookings();
+    renderSmartFollowups();
     const searchInput = document.getElementById('secPatientSearchInput');
     if (searchInput && searchInput.value.trim()) {
         renderPatientSearchResults();
@@ -1280,7 +1714,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('packageForm').reset();
         document.getElementById('pkgEditId').value = '';
         document.getElementById('packageModalTitle').textContent = 'إضافة باكدج جلسات جديد';
-        document.getElementById('pkgUsedSessionsWrap').style.display = 'none';
+        document.getElementById('pkgUsedSessionsWrap').style.display = '';
         document.getElementById('pkgUsedSessions').value = 0;
         populateSecDoctorSelect('pkgDoctor', getActiveBranch(), 'session');
         document.getElementById('pkgSessionPrice').value = 300;
@@ -1317,6 +1751,42 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('actualCashInput')?.addEventListener('input', updateCashDiffDisplay);
+    document.getElementById('saveClosingBtn')?.addEventListener('click', saveCurrentClosingToArchive);
+    document.getElementById('pkgFilterSelect')?.addEventListener('change', renderPackages);
+
+    // فحص تضارب المواعيد لحظياً داخل النوافذ
+    ['entryDoctor', 'entryDate', 'entryTime'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', updateEntryConflictWarning);
+    });
+    ['fixDoctor', 'fixTime'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', updateFixConflictWarning);
+    });
+    document.querySelectorAll('#fixDaysPicker input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', updateFixConflictWarning);
+    });
+
+    // تحصيل قسط / دفعة من باكدج
+    document.getElementById('collectPaymentForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!canSecWrite()) return;
+        const pkgId = document.getElementById('collectPkgId').value;
+        const amount = Number(document.getElementById('collectAmount').value) || 0;
+        const method = document.getElementById('collectMethod').value || 'نقدي';
+        if (amount <= 0) return;
+        const all = KayanStore.getPackages();
+        const idx = all.findIndex(x => x.id === pkgId);
+        if (idx >= 0) {
+            const total = Number(all[idx].totalPrice) || 0;
+            const prevPaid = Number(all[idx].paid) || 0;
+            all[idx].paid = Math.min(total, prevPaid + amount);
+            all[idx].paymentMethod = method;
+            KayanStore.savePackages(all);
+            const rem = Math.max(0, total - all[idx].paid);
+            showToast(`تم تحصيل ${formatCurrency(amount)} بنجاح (المتبقي: ${formatCurrency(rem)})`);
+            document.getElementById('collectPaymentModal').classList.remove('open');
+            refreshAllSec();
+        }
+    });
 
     // البحث الشامل داخل تاب «بحث عن مريض»
     document.getElementById('secPatientSearchBtn')?.addEventListener('click', () => renderPatientSearchResults());
@@ -1396,7 +1866,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const price = Number(document.getElementById('entryPrice').value) || 0;
         const paid = price;
         const paymentMethod = document.getElementById('entryPaymentMethod')?.value || 'نقدي';
-        const status = 'مكتملة';
+        const status = document.getElementById('entryStatus')?.value || 'مكتملة';
+        const conflicts = updateEntryConflictWarning();
+        if (status !== 'ملغاة' && conflicts.length > 0) {
+            if (!confirm(`تنبيه تضارب مواعيد لنفس الطبيب:\n- ${conflicts.join('\n- ')}\n\nهل تريد المتابعة والحفظ رغم ذلك؟`)) {
+                return;
+            }
+        }
         const postActionText = buildPostActionText();
         const isRefund = category === 'consult' && document.getElementById('entryPostAction')?.value === 'استرجاع الكشف';
 
@@ -1410,9 +1886,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const prevRaw = String(oldSession.clinicalNotes || '');
                 const diagIdx = prevRaw.indexOf('[التشخيص]:');
                 const existingDiag = diagIdx >= 0 ? prevRaw.slice(diagIdx).trim() : '';
+                const sessionSeqRaw = Number(document.getElementById('entrySessionSeq')?.value) || 0;
+                const cleanedSessionNotes = prevRaw.replace(/\|?\s*\[رقم الجلسة\]:\s*\d+/g, '').trim();
                 const updatedNotes = category === 'consult'
                     ? (existingDiag ? (postActionText ? `${postActionText} | ${existingDiag}` : existingDiag) : postActionText)
-                    : prevRaw;
+                    : (category === 'session'
+                        ? (sessionSeqRaw > 0 ? (cleanedSessionNotes ? `${cleanedSessionNotes} | [رقم الجلسة]: ${sessionSeqRaw}` : `[رقم الجلسة]: ${sessionSeqRaw}`) : cleanedSessionNotes)
+                        : prevRaw);
                 sessions[sIdx] = { ...oldSession, patientName: name, phone, doctor, type, date, time, price, paid, paymentMethod, status, clinicalNotes: updatedNotes };
                 KayanStore.saveSessions(sessions);
 
@@ -1480,7 +1960,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 paid,
                 paymentMethod,
                 status,
-                clinicalNotes: postActionText
+                clinicalNotes: category === 'session'
+                    ? ((Number(document.getElementById('entrySessionSeq')?.value) || 0) > 0
+                        ? `[رقم الجلسة]: ${Number(document.getElementById('entrySessionSeq').value)}`
+                        : '')
+                    : postActionText
             });
             KayanStore.saveSessions(sessions);
 
@@ -1532,11 +2016,12 @@ document.addEventListener('DOMContentLoaded', () => {
             date: document.getElementById('pkgDate').value || today
         };
 
+        const usedSessionsVal = Math.min(payload.totalSessions, Math.max(0, Number(document.getElementById('pkgUsedSessions').value) || 0));
+
         if (editId) {
             const idx = all.findIndex(x => x.id === editId);
             if (idx >= 0) {
-                const used = Math.min(payload.totalSessions, Math.max(0, Number(document.getElementById('pkgUsedSessions').value) || 0));
-                all[idx] = { ...all[idx], ...payload, usedSessions: used };
+                all[idx] = { ...all[idx], ...payload, usedSessions: usedSessionsVal };
                 KayanStore.savePackages(all);
                 showToast('تم تعديل الباكدج بنجاح');
             }
@@ -1546,11 +2031,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 id: 'pkg-' + Date.now(),
                 code: pkgCode,
                 branch: getActiveBranch(),
-                usedSessions: 0,
+                usedSessions: usedSessionsVal,
                 ...payload
             });
             KayanStore.savePackages(all);
-            showToast(`تم إضافة الباكدج بنجاح (كود: ${pkgCode})`);
+            showToast(`تم إضافة الباكدج بنجاح (كود: ${pkgCode} · متبقي: ${payload.totalSessions - usedSessionsVal} جلسة)`);
         }
 
         document.getElementById('packageForm').reset();
@@ -1598,6 +2083,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (selectedDays.length === 0) {
             showToast('اختر يوماً واحداً على الأقل للمواعيد الثابتة', 'error');
             return;
+        }
+        const fixConflicts = updateFixConflictWarning();
+        if (fixConflicts.length > 0) {
+            if (!confirm(`تنبيه تضارب مواعيد ثابتة لنفس الأخصائي:\n- ${fixConflicts.join('\n- ')}\n\nهل تريد المتابعة والحفظ رغم ذلك؟`)) {
+                return;
+            }
         }
         const editId = document.getElementById('fixEditId').value;
         const all = KayanStore.getFixedAppointments();

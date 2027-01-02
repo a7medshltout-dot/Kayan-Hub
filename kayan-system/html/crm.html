@@ -6,14 +6,15 @@
     <title>خدمة العملاء والحجوزات | عيادات كيان التخصصية</title>
     <meta name="theme-color" content="#0f1f38" />
     <link rel="manifest" href="../manifest.json" />
-    <link rel="apple-touch-icon" href="../icons/icon-192.svg" />
+    <link rel="icon" type="image/png" href="../icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="../icons/icon-192.png" />
     <link rel="stylesheet" href="../css/style.css" />
   </head>
   <body>
     <div class="app-layout">
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
-          <div class="logo-badge">K</div>
+          <img src="../icons/kayan-logo.jpg" alt="شعار عيادات كيان" class="logo-badge-img" />
           <div>
             <h2>عيادات كيان</h2>
             <span>قسم خدمة العملاء</span>
@@ -84,6 +85,7 @@
                   <option value="لم يحضر">لم يحضر</option>
                   <option value="مؤجل">مؤجل</option>
                 </select>
+                <button type="button" class="btn-gold btn-sm" id="crmTomorrowBtn">📅 حجوزات بكرة</button>
               </div>
             </div>
             <div class="table-wrap">
@@ -92,7 +94,7 @@
                   <tr>
                     <th>اسم المريض</th>
                     <th>رقم الهاتف</th>
-                    <th>العنوان</th>
+                    <th>السن / العنوان</th>
                     <th>الفرع</th>
                     <th>حجز كشف مع</th>
                     <th>يوم إيه / التاريخ</th>
@@ -108,6 +110,9 @@
         </div>
       </main>
     </div>
+
+    <!-- زر عائم مريح لتسجيل حجز جديد من الموبايل -->
+    <button type="button" class="mobile-fab" id="mobileCrmFab" data-write-only="true" aria-label="حجز كشف جديد">+ حجز جديد</button>
 
     <!-- نافذة تسجيل حجز خدمة العملاء -->
     <div class="modal-backdrop" id="crmBookingModal">
@@ -126,9 +131,13 @@
               </div>
               <div class="form-group">
                 <label for="cbPhone">رقم الهاتف</label>
-                <input type="tel" id="cbPhone" placeholder="010xxxxxxxx" required />
+                <input type="tel" id="cbPhone" inputmode="tel" placeholder="010xxxxxxxx" required />
               </div>
-              <div class="form-group full-width">
+              <div class="form-group">
+                <label for="cbAge">السن</label>
+                <input type="number" id="cbAge" inputmode="numeric" min="0" max="120" placeholder="مثال: 35" />
+              </div>
+              <div class="form-group">
                 <label for="cbAddress">العنوان</label>
                 <input type="text" id="cbAddress" placeholder="مثال: طنطا - شارع البحر" required />
               </div>
@@ -153,6 +162,7 @@
                 <label for="cbTime">الساعة كام</label>
                 <input type="time" id="cbTime" value="16:00" required />
               </div>
+              <div class="form-group full-width" id="cbConflictWarning" style="display:none;"></div>
               <div class="form-group full-width">
                 <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#334155;">
                   🔒 <strong>حالة الحضور (حضر / لم يحضر):</strong> تُؤكَّد عن طريق <strong>سكرتارية الفرع فقط</strong>، وتظهر لك في الجدول للقراءة فقط بدون إمكانية التعديل.
